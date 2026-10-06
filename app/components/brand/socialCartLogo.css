@@ -1,0 +1,12 @@
+.social-cart-logo {
+  display: inline-block;
+  color: #ff5a00;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  text-decoration: none;
+}
+
+.social-cart-logo span {
+  color: #ff7900;
+}

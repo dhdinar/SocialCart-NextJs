@@ -1,0 +1,76 @@
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "/backend";
+
+export const API_ENDPOINTS = {
+  login: "/auth/login",
+  register: "/auth/register",
+  user: "/api/user",
+  shops: "/api/shops",
+  products: "/api/products",
+  feed: "/api/feed",
+  following: "/api/following",
+  saved: "/api/saved",
+  cart: "/api/cart",
+  orders: "/api/orders",
+  reviews: "/api/reviews",
+  sellerDashboard: "/api/seller/dashboard",
+  adminDashboard: "/api/admin/dashboard",
+};
+
+export function getToken() {
+  if (typeof window === "undefined") return "";
+  return (
+    window.localStorage.getItem("jwt") ||
+    window.sessionStorage.getItem("jwt") ||
+    ""
+  );
+}
+
+export async function apiRequest(endpoint, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (
+    options.body &&
+    !(typeof FormData !== "undefined" && options.body instanceof FormData) &&
+    !headers.has("Content-Type")
+  ) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const token = getToken();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+    });
+  } catch (cause) {
+    const error = new Error(`Cannot connect to API server (${API_BASE_URL})`, {
+      cause,
+    });
+    error.status = 0;
+    error.code = "API_UNAVAILABLE";
+    throw error;
+  }
+
+  const contentType = response.headers.get("content-type") || "";
+  const data = contentType.includes("application/json")
+    ? await response.json()
+    : await response.text();
+
+  if (!response.ok) {
+    const responseMessage =
+      typeof data === "string" ? data.trim() : data?.message;
+    const error = new Error(
+      responseMessage || `Request failed (${response.status})`,
+    );
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+
+  return data;
+}
