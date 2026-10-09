@@ -1,5 +1,5 @@
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "https://isaac-newark-jonathan-detailed.trycloudflare.com";
+  process.env.NEXT_PUBLIC_API_URL || "https://socialcart-api.dhdinar.site";
 
 export const API_ENDPOINTS = {
   login: "/auth/login",
