@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { API_ENDPOINTS, apiRequest } from "../../../lib/api";
+import { API_ENDPOINTS, apiRequest, getToken } from "../../../lib/api";
 import "../../../commerce.css";
 
 export default function ProductCreate() {
@@ -34,7 +34,14 @@ export default function ProductCreate() {
     }
 
     try {
+      const token = getToken();
+      if (!token) {
+        setMessage("Please sign in before publishing a product.");
+        return;
+      }
+
       const payload = new FormData();
+      payload.append("token", token);
       payload.append("name", form.name);
       payload.append("description", form.description);
       payload.append("category", form.category);

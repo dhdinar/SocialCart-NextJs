@@ -6,7 +6,7 @@ export const API_ENDPOINTS = {
   register: "/auth/register",
   user: "/api/user",
   shops: "/api/shops",
-  products: "/api/products",
+  products: "/api/product",
   feed: "/api/feed",
   following: "/api/following",
   saved: "/api/saved",
