@@ -1,6 +1,8 @@
 import SellerProfile from "./profile";
 import AccountShell from "../../../components/account/accountShell";
 
-export default function Page() {
-  return <AccountShell><SellerProfile /></AccountShell>;
+export default async function Page({ searchParams }) {
+  const { accountShell } = await searchParams;
+  const content = <SellerProfile />;
+  return accountShell === "true" ? <AccountShell>{content}</AccountShell> : content;
 }

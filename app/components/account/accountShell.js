@@ -42,6 +42,8 @@ export default function AccountShell({ children }) {
   }, []);
 
   const isShop = role === "SHOP";
+  const accountHref = (href) =>
+    href === "/profile" ? href : `${href}?accountShell=true`;
   const items = isShop
     ? [
         { href: "/profile", label: "Dashboard", icon: "▦" },
@@ -69,26 +71,13 @@ export default function AccountShell({ children }) {
 
   return (
     <div className="account-shell">
-      <header className="account-topbar">
-        <Link href="/" className="account-brand">Social<span>Cart</span></Link>
-        <span className="account-divider" />
-        <strong>{isShop ? "Shop center" : "My account"}</strong>
-        <div className="account-top-actions">
-          <span>Deliver to: <b>BD</b></span>
-          <span>◎ English-BDT</span>
-          <Link href="/seller">Start selling</Link>
-          <span className="account-top-icon">☏</span>
-          <span className="account-top-icon">♧</span>
-          <span className="account-top-icon">♙</span>
-        </div>
-      </header>
       <aside className="account-sidebar" aria-label="Account features">
         <p className="account-sidebar-title">Online trading</p>
         <nav className="account-sidebar-nav">
           {items.map((item) => {
             const active = pathname === item.href;
             return (
-              <Link key={item.href} href={item.href} className={active ? "active" : ""} aria-current={active ? "page" : undefined}>
+              <Link key={item.href} href={accountHref(item.href)} className={active ? "active" : ""} aria-current={active ? "page" : undefined}>
                 <span className="account-nav-icon" aria-hidden="true">{item.icon}</span>
                 <span>{item.label}</span>
                 <span className="account-nav-arrow" aria-hidden="true">›</span>
@@ -98,9 +87,9 @@ export default function AccountShell({ children }) {
         </nav>
         <p className="account-sidebar-title account-sidebar-section">Services</p>
         <nav className="account-sidebar-nav">
-          <Link href="/saved"><span className="account-nav-icon">▣</span>Subscriptions</Link>
-          <Link href="/following"><span className="account-nav-icon">♧</span>Logistics services</Link>
-          <Link href="/shop"><span className="account-nav-icon">◇</span>More services</Link>
+          <Link href={accountHref("/saved")}><span className="account-nav-icon">▣</span>Subscriptions</Link>
+          <Link href={accountHref("/following")}><span className="account-nav-icon">♧</span>Logistics services</Link>
+          <Link href={accountHref("/shop")}><span className="account-nav-icon">◇</span>More services</Link>
         </nav>
         <p className="account-sidebar-title account-sidebar-section">Settings</p>
         <Link href="/profile" className="account-settings-link">

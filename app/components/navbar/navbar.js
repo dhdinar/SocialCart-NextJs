@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getStoredCart, saveCart } from "../../shopData";
 import Login from "../../authentication/login/login";
@@ -8,6 +9,7 @@ import SocialCartLogo from "../brand/socialCartLogo";
 import "./navbar.css";
 
 export default function Navbar() {
+  const pathname = usePathname();
   const [isLoggedIn, setIsLoggedIn] = useState(null);
   const [profileName, setProfileName] = useState("Account");
   const [profileRole, setProfileRole] = useState("USER");
@@ -141,19 +143,19 @@ export default function Navbar() {
 
       <ul className="nav-links">
         <li>
-          <Link href="/">Discover</Link>
+          <Link href="/" className={pathname === "/" ? "active" : ""}>Discover</Link>
         </li>
         <li>
-          <Link href="/shop">Shop</Link>
+          <Link href="/shop" className={pathname === "/shop" ? "active" : ""}>Shop</Link>
         </li>
         <li>
-          <Link href="/following">Following</Link>
+          <Link href="/following" className={pathname === "/following" ? "active" : ""}>Following</Link>
         </li>
         <li>
-          <Link href="/About">About</Link>
+          <Link href="/About" className={pathname === "/About" ? "active" : ""}>About</Link>
         </li>
         <li>
-          <Link href="/saved">Saved</Link>
+          <Link href="/saved" className={pathname === "/saved" ? "active" : ""}>Saved</Link>
         </li>
       </ul>
 

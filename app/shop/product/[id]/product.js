@@ -9,14 +9,51 @@ import "../../../commerce.css";
 
 export default function Product() {
   const { id } = useParams();
-  const [product, setProduct] = useState(() => findProduct(id));
+  const [remoteProduct, setRemoteProduct] = useState(null);
+  const [resolvedId, setResolvedId] = useState(null);
   const [review, setReview] = useState({ rating: 5, comment: "" });
   const [reviewMessage, setReviewMessage] = useState("");
+  const localProduct = id ? findProduct(id) : undefined;
+  const product =
+    remoteProduct && String(remoteProduct.id) === String(id)
+      ? remoteProduct
+      : localProduct;
+  const isLoading = Boolean(id) && !localProduct && resolvedId !== id;
+
   useEffect(() => {
+    let isMounted = true;
+
+    if (!id) {
+      return () => {
+        isMounted = false;
+      };
+    }
+
     apiRequest(`${API_ENDPOINTS.products}/${id}`)
-      .then(setProduct)
-      .catch(() => setProduct(findProduct(id)));
+      .then((nextProduct) => {
+        if (isMounted) {
+          setRemoteProduct(nextProduct);
+          setResolvedId(id);
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          setResolvedId(id);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, [id]);
+  if (isLoading)
+    return (
+      <main className="commerce-page">
+        <div className="commerce-shell empty-state" role="status">
+          <p>Loading product...</p>
+        </div>
+      </main>
+    );
   if (!product)
     return (
       <main className="commerce-page">

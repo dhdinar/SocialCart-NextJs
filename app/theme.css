@@ -1,0 +1,44 @@
+:root {
+  --theme-accent: #6cb6e1;
+  --theme-accent-hover: #3d91c2;
+  --theme-accent-soft: #eaf6fc;
+  --theme-background: #ffffff;
+  --theme-surface: #f7fcff;
+  --theme-surface-muted: #f4f8fa;
+  --theme-foreground: #172b35;
+  --theme-muted: #58717d;
+  --theme-border: #d7edf8;
+  --theme-border-muted: #e4edf1;
+  --theme-dark: #15384a;
+  --theme-on-accent: #ffffff;
+  --theme-radius-sm: 4px;
+  --theme-radius-md: 8px;
+  --theme-radius-lg: 14px;
+  --theme-shadow: 0 12px 30px rgba(61, 145, 194, 0.14);
+  --theme-transition: 0.2s ease;
+}
+
+html {
+  background: var(--theme-background);
+}
+
+body {
+  background: var(--theme-background);
+  color: var(--theme-foreground);
+}
+
+a {
+  color: var(--theme-accent-hover);
+}
+
+button,
+input,
+select,
+textarea {
+  accent-color: var(--theme-accent);
+}
+
+*:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}

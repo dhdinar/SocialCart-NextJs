@@ -1,12 +1,48 @@
 .social-cart-logo {
-  display: inline-block;
-  color: #ff5a00;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #000000;
   font-size: 25px;
-  font-weight: 800;
-  letter-spacing: -0.5px;
+  font-weight: 900;
+  letter-spacing: -0.8px;
   text-decoration: none;
 }
 
-.social-cart-logo span {
-  color: #ff7900;
+.social-cart-logo-mark {
+  display: inline-grid;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  border-radius: 10px 10px 10px 4px;
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+  transform: rotate(-6deg);
+}
+
+.social-cart-logo-mark svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  transform: rotate(6deg);
+}
+
+.social-cart-logo-word {
+  color: #000000;
+}
+
+.social-cart-logo-word > span {
+  color: var(--theme-accent);
+}
+
+.social-cart-logo:hover .social-cart-logo-mark {
+  background: var(--theme-accent-hover);
+}
+
+.social-cart-logo:hover .social-cart-logo-word {
+  color: #11191d;
 }

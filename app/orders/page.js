@@ -1,6 +1,8 @@
 import Orders from "./orders";
 import AccountShell from "../components/account/accountShell";
 
-export default function Page() {
-  return <AccountShell><Orders /></AccountShell>;
+export default async function Page({ searchParams }) {
+  const { accountShell } = await searchParams;
+  const content = <Orders />;
+  return accountShell === "true" ? <AccountShell>{content}</AccountShell> : content;
 }

@@ -1,12 +1,11 @@
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "https://socialcart-api.dhdinar.site";
+export const API_BASE_URL = "https://socialcart-api.dhdinar.site";
 
 export const API_ENDPOINTS = {
   login: "/auth/login",
   register: "/auth/register",
   user: "/api/user",
   shops: "/api/shops",
-  products: "/api/product",
+  products: "/shop",
   feed: "/api/feed",
   following: "/api/following",
   saved: "/api/saved",
@@ -15,6 +14,7 @@ export const API_ENDPOINTS = {
   reviews: "/api/reviews",
   sellerDashboard: "/api/seller/dashboard",
   adminDashboard: "/api/admin/dashboard",
+  productCreate: "/api/product",
 };
 
 export function getToken() {
