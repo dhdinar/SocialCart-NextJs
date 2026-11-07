@@ -58,7 +58,15 @@ export default function Cart() {
                   <div className="cart-row-content">
                     <strong>{item.name}</strong>
                     <span>
-                      {item.shop} · ${item.price}
+                      {item.shop} · $
+                      {item.discountPrice != null &&
+                      Number(item.discountPrice) < Number(item.price)
+                        ? item.discountPrice
+                        : item.price}
+                      {item.discountPrice != null &&
+                        Number(item.discountPrice) < Number(item.price) && (
+                          <> · <del>${item.price}</del></>
+                        )}
                     </span>
                   </div>
                   <div className="quantity-controls">

@@ -4,85 +4,106 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { API_ENDPOINTS, apiRequest } from "../../../lib/api";
-import { findProduct, getStoredCart, saveCart } from "../../../shopData";
+import {
+  formatCategoryPath,
+  fetchCategoryHierarchy,
+  getErrorMessage,
+  getProductImages,
+} from "../../../lib/catalog";
+import { getStoredCart, saveCart } from "../../../shopData";
 import "../../../commerce.css";
+import "./product.css";
+
+function Icon({ name, ...props }) {
+  const paths = {
+    bag: <><path d="M5 7h14l1 13H4L5 7Z" /><path d="M8 7V6a4 4 0 0 1 8 0v1" /></>,
+    arrow: <><path d="m9 5 7 7-7 7" /></>,
+    check: <path d="m5 12 4 4L19 6" />,
+    image: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1" /><path d="m3 17 6-6 4 4 3-3 5 5" /></>,
+    shop: <><path d="M3 10h18l-2-7H5l-2 7ZM5 10v11h14V10" /><path d="M9 21v-7h6v7" /></>,
+  };
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name]}</svg>;
+}
+
+const formatPrice = (value) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(value) || 0);
 
 export default function Product() {
   const { id } = useParams();
-  const [remoteProduct, setRemoteProduct] = useState(null);
-  const [resolvedId, setResolvedId] = useState(null);
+  const [product, setProduct] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [state, setState] = useState("loading");
+  const [error, setError] = useState("");
   const [review, setReview] = useState({ rating: 5, comment: "" });
   const [reviewMessage, setReviewMessage] = useState("");
-  const localProduct = id ? findProduct(id) : undefined;
-  const product =
-    remoteProduct && String(remoteProduct.id) === String(id)
-      ? remoteProduct
-      : localProduct;
-  const isLoading = Boolean(id) && !localProduct && resolvedId !== id;
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [quantity, setQuantity] = useState(1);
+  const [cartMessage, setCartMessage] = useState("");
 
   useEffect(() => {
     let isMounted = true;
+    if (!id) return () => { isMounted = false; };
 
-    if (!id) {
-      return () => {
-        isMounted = false;
-      };
-    }
-
-    apiRequest(`${API_ENDPOINTS.products}/${id}`)
-      .then((nextProduct) => {
-        if (isMounted) {
-          setRemoteProduct(nextProduct);
-          setResolvedId(id);
-        }
+    Promise.all([
+      apiRequest(`${API_ENDPOINTS.productDetails}/${id}`),
+      fetchCategoryHierarchy(apiRequest).catch(() => []),
+    ])
+      .then(([nextProduct, nextCategories]) => {
+        if (!isMounted) return;
+        setProduct(nextProduct?.product || nextProduct);
+        setCategories(nextCategories);
+        setQuantity(1);
+        setCartMessage("");
+        setReviewMessage("");
+        setState("ready");
       })
-      .catch(() => {
-        if (isMounted) {
-          setResolvedId(id);
-        }
+      .catch((cause) => {
+        if (!isMounted) return;
+        setState(cause?.status === 404 ? "not-found" : "error");
+        setError(getErrorMessage(cause, "Unable to load this product."));
       });
 
     return () => {
       isMounted = false;
     };
   }, [id]);
-  if (isLoading)
-    return (
-      <main className="commerce-page">
-        <div className="commerce-shell empty-state" role="status">
-          <p>Loading product...</p>
-        </div>
-      </main>
-    );
-  if (!product)
-    return (
-      <main className="commerce-page">
-        <div className="commerce-shell empty-state">
-          <h2>Product not found</h2>
-          <Link href="/shop" className="commerce-button">
-            Back to shop
-          </Link>
-        </div>
-      </main>
-    );
-  const productImages = product.images?.length
-    ? product.images
-    : product.imageUrls?.length
-      ? product.imageUrls
-      : Array.isArray(product.image)
-        ? product.image
-        : product.image
-          ? [product.image]
-          : [];
+
+  if (state === "loading") {
+    return <main className="commerce-page product-detail-page"><div className="commerce-shell product-loading" role="status" aria-label="Loading product"><div className="product-skeleton product-skeleton-image" /><div><div className="product-skeleton product-skeleton-line" /><div className="product-skeleton product-skeleton-title" /><div className="product-skeleton product-skeleton-line" /><p>Finding your next favorite...</p></div></div></main>;
+  }
+  if (state === "error") {
+    return <main className="commerce-page"><div className="commerce-shell empty-state" role="alert"><h2>Unable to load product</h2><p>{error}</p><Link href="/shop" className="commerce-button">Back to shop</Link></div></main>;
+  }
+  if (state === "not-found" || !product) {
+    return <main className="commerce-page"><div className="commerce-shell empty-state"><h2>Product not found</h2><Link href="/shop" className="commerce-button">Back to shop</Link></div></main>;
+  }
+
+  const productImages = getProductImages(product);
+  const hasDiscount = product.discountPrice != null && Number(product.discountPrice) < Number(product.price);
+  const stockQuantity = Number(product.stockQuantity || 0);
+  const categoryPath = formatCategoryPath(product, categories);
+  const reviewCount = product.reviewCount ?? (Array.isArray(product.reviews) ? product.reviews.length : product.reviews) ?? 0;
+  const discountPercent = hasDiscount ? Math.round((1 - Number(product.discountPrice) / Number(product.price)) * 100) : 0;
   const addToCart = () => {
     const cart = getStoredCart();
     const existing = cart.find((item) => item.id === product.id);
-    if (existing) existing.quantity += 1;
-    else cart.push({ ...product, quantity: 1 });
-    saveCart(cart);
+    const currentQuantity = Number(existing?.quantity || 0);
+    if (currentQuantity + quantity > stockQuantity) {
+      setCartMessage(`Only ${stockQuantity} available. You already have ${currentQuantity} in your cart.`);
+      return;
+    }
+    if (existing) existing.quantity = currentQuantity + quantity;
+    else cart.push({ ...product, quantity });
+    try {
+      saveCart(cart);
+      setCartMessage(`${quantity} ${quantity === 1 ? "item" : "items"} added to your cart.`);
+    } catch {
+      setCartMessage("Your cart could not be saved. Please try again.");
+    }
   };
   const submitReview = async (event) => {
     event.preventDefault();
+    setReviewMessage("");
+    setIsSubmitting(true);
     try {
       await apiRequest(API_ENDPOINTS.reviews, {
         method: "POST",
@@ -90,111 +111,74 @@ export default function Product() {
       });
       setReviewMessage("Review posted. Thanks for sharing your experience.");
       setReview({ rating: 5, comment: "" });
-    } catch (error) {
-      setReviewMessage(
-        error.message || "You must be signed in to review this product.",
-      );
+    } catch (cause) {
+      setReviewMessage(getErrorMessage(cause, "You must be signed in to review this product."));
+    } finally {
+      setIsSubmitting(false);
     }
   };
+
   return (
-    <main className="commerce-page">
+    <main className="commerce-page product-detail-page">
       <div className="commerce-shell">
-        <div className="detail-layout">
-          <div className="detail-gallery">
-            {productImages.map((image, index) => (
-              <img
-                className="detail-image"
-                src={image}
-                alt={`${product.name} ${index + 1}`}
-                key={image}
-              />
-            ))}
-          </div>
-          <div className="detail-copy">
-            <p className="commerce-eyebrow">{product.shop}</p>
-            <h1>{product.name}</h1>
-            <span className="detail-review">
-              ★ {product.rating} · {product.reviews} community reviews
-            </span>
-            <p>{product.description}</p>
-            <div className="detail-price">${product.price}</div>
-            <div className="detail-actions">
-              <button
-                type="button"
-                className="commerce-button"
-                onClick={addToCart}
-              >
-                Add to cart
-              </button>
-              <Link href="/cart" className="commerce-button light">
-                View cart
-              </Link>
+        <nav className="pd-breadcrumb" aria-label="Breadcrumb">
+          <Link href="/shop">Shop</Link><Icon name="arrow" width="12" height="12" />
+          {categoryPath && <><span>{categoryPath}</span><Icon name="arrow" width="12" height="12" /></>}
+          <span aria-current="page">{product.name}</span>
+        </nav>
+
+        <div className="pd-layout">
+          <section className="pd-gallery" aria-label="Product images">
+            <div className="pd-image-grid">
+              {productImages.length ? Array.from({ length: Math.min(2, productImages.length) }, (_, column) => (
+                <div className="pd-image-column" key={column}>
+                  {productImages.map((image, index) => index % 2 === column && (
+                    <div className="pd-main-image" key={`${image}-${index}`}>
+                      {hasDiscount && index === 0 && <span className="pd-sale-badge">Save {discountPercent}%</span>}
+                      <img src={image} alt={`${product.name}, view ${index + 1}`} loading={index > 1 ? "lazy" : "eager"} />
+                    </div>
+                  ))}
+                </div>
+              )) : <div className="pd-main-image"><div className="pd-image-placeholder"><Icon name="image" width="48" height="48" /><span>No image available</span></div></div>}
             </div>
-            <div className="info-line">
-              <span>Small-batch shop</span>
-              <span>Ships in 2-4 days</span>
+            <Link className="pd-back-link" href="/shop">← Continue exploring the shop</Link>
+          </section>
+
+          <section className="pd-copy" aria-labelledby="product-title">
+            <div className="pd-topline"><span className="commerce-eyebrow">A little discovery. A new favorite.</span><span className={`pd-stock ${stockQuantity > 0 ? "" : "unavailable"}`}><span />{stockQuantity > 0 ? "In stock" : "Out of stock"}</span></div>
+            <h1 id="product-title">{product.name}</h1>
+            {product.shop && <p className="pd-seller-byline">From <strong>{product.shop}</strong></p>}
+            <a className="pd-rating" href="#product-reviews"><span className="pd-stars" aria-hidden="true">★</span><strong>{product.rating ?? "New"}</strong><span className="pd-rating-divider" /><span>{reviewCount} {Number(reviewCount) === 1 ? "review" : "reviews"}</span></a>
+
+            <div className="pd-price-block"><div className="pd-price">{formatPrice(hasDiscount ? product.discountPrice : product.price)}{hasDiscount && <del>{formatPrice(product.price)}</del>}</div>{hasDiscount && <p>You save {formatPrice(Number(product.price) - Number(product.discountPrice))}</p>}</div>
+            <p className="pd-description">{product.description || "Discover something you’ll love from the SocialCart community."}</p>
+
+            <div className="pd-purchase">
+              <div className="pd-quantity-heading"><label htmlFor="product-quantity">Quantity</label><span>{stockQuantity > 0 ? `${stockQuantity} available` : "Currently unavailable"}</span></div>
+              <div className="pd-buy-row">
+                <div className="pd-quantity"><button type="button" aria-label="Decrease quantity" onClick={() => { setQuantity((value) => value - 1); setCartMessage(""); }} disabled={quantity <= 1 || stockQuantity <= 0}>−</button><input id="product-quantity" type="number" min="1" max={Math.max(1, stockQuantity)} value={quantity} disabled={stockQuantity <= 0} onChange={(event) => { setQuantity(Math.max(1, Math.min(stockQuantity, Number(event.target.value) || 1))); setCartMessage(""); }} /><button type="button" aria-label="Increase quantity" onClick={() => { setQuantity((value) => value + 1); setCartMessage(""); }} disabled={quantity >= stockQuantity}>+</button></div>
+                <button type="button" className="commerce-button pd-add-button" onClick={addToCart} disabled={stockQuantity <= 0}><Icon name="bag" />{stockQuantity > 0 ? "Add to cart" : "Out of stock"}</button>
+              </div>
+              <p className="pd-cart-message" role="status">{cartMessage}</p>
+              <Link href="/cart" className="pd-cart-link">View your cart <Icon name="arrow" width="14" height="14" /></Link>
             </div>
-          </div>
+
+            {product.shop && <div className="pd-shop-card"><span className="pd-shop-icon"><Icon name="shop" width="24" height="24" /></span><div><span>Meet the shop</span><strong>{product.shop}</strong></div><span className="pd-community-label">SocialCart community</span></div>}
+            <div className="pd-product-note"><Icon name="check" width="16" height="16" /><span>Discover products. Connect with shops. Find your favorites.</span></div>
+          </section>
         </div>
-        <form
-          className="form-panel"
-          onSubmit={submitReview}
-          style={{ marginTop: 42 }}
-        >
-          <h2>Share your review</h2>
-          {reviewMessage && <p className="intro-copy">{reviewMessage}</p>}
-          <div className="form-grid">
-            <div className="form-field">
-              <label htmlFor="rating">Rating</label>
-              <select
-                id="rating"
-                value={review.rating}
-                onChange={(event) =>
-                  setReview((current) => ({
-                    ...current,
-                    rating: Number(event.target.value),
-                  }))
-                }
-              >
-                <option value="5">5 stars</option>
-                <option value="4">4 stars</option>
-                <option value="3">3 stars</option>
-                <option value="2">2 stars</option>
-                <option value="1">1 star</option>
-              </select>
-            </div>
-            <div className="form-field wide">
-              <label htmlFor="comment">Your review</label>
-              <textarea
-                id="comment"
-                value={review.comment}
-                onChange={(event) =>
-                  setReview((current) => ({
-                    ...current,
-                    comment: event.target.value,
-                  }))
-                }
-                required
-              />
-            </div>
-          </div>
-          <button
-            type="submit"
-            className="commerce-button"
-            style={{ marginTop: 18 }}
-          >
-            Post review
-          </button>
-        </form>
+
+        <section className="pd-reviews" id="product-reviews" aria-labelledby="reviews-title">
+          <div className="pd-review-intro"><p className="commerce-eyebrow">Made better by your voice</p><h2 id="reviews-title">Every experience<br />has a story.</h2><p>Love it? Let the community know. Your honest review helps others find their next favorite.</p><div className="pd-review-summary"><span className="pd-stars" aria-hidden="true">★</span><strong>{product.rating ?? "—"}</strong><span>from {reviewCount} {Number(reviewCount) === 1 ? "review" : "reviews"}</span></div></div>
+          <form className="pd-review-form" onSubmit={submitReview}>
+            <h3>Share your review</h3><p>Tell us what you think about this product.</p>
+            <fieldset className="pd-rating-field"><legend>Your rating</legend><div className="pd-rating-options">{[1, 2, 3, 4, 5].map((rating) => <label className={rating <= review.rating ? "selected" : ""} key={rating}><input type="radio" name="rating" value={rating} checked={review.rating === rating} onChange={() => setReview((current) => ({ ...current, rating }))} /><span aria-hidden="true">★</span><span className="pd-sr-only">{rating} {rating === 1 ? "star" : "stars"}</span></label>)}<span className="pd-rating-value">{review.rating} / 5</span></div></fieldset>
+            <div className="form-field"><label htmlFor="comment">Your experience</label><textarea id="comment" placeholder="What did you like? What could be better?" value={review.comment} onChange={(event) => setReview((current) => ({ ...current, comment: event.target.value }))} required /></div>
+            {reviewMessage && <p className="pd-review-message" role="status">{reviewMessage}</p>}
+            <div className="pd-review-footer"><span>A little feedback goes a long way.</span><button type="submit" className="commerce-button" disabled={isSubmitting}>{isSubmitting ? "Posting..." : "Post review"}<Icon name="arrow" width="15" height="15" /></button></div>
+          </form>
+        </section>
       </div>
     </main>
   );
 }
-
-/*
-Request: GET /api/products/{id} (Authorization: Bearer <jwt>)
-Response: { "id": "product-1", "name": "Morrow ceramic set", "shop": "Morrow House", "price": 48, "rating": 4.9, "reviews": 32, "description": "...", "images": ["/uploads/product-1-1.jpg", "/uploads/product-1-2.jpg"] }
-Review request: POST /api/reviews (Authorization: Bearer <jwt>)
-{ "productId": "product-1", "rating": 5, "comment": "Beautiful and useful." }
-Review response: { "id": "review-1", "message": "Review created" }
-*/

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { API_ENDPOINTS, apiRequest } from "../lib/api";
 import "../commerce.css";
@@ -28,7 +29,10 @@ export default function Admin() {
             <p className="commerce-eyebrow">Platform control</p>
             <h1>Admin overview</h1>
           </div>
-          <p>Keep the SocialCart community healthy, useful, and welcoming.</p>
+          <div>
+            <p>Keep the SocialCart community healthy, useful, and welcoming.</p>
+            <Link href="/admin/categories" className="commerce-button">Manage categories</Link>
+          </div>
         </div>
         <div className="simple-grid">
           <div className="stat-card">
