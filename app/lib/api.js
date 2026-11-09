@@ -13,8 +13,14 @@ export const API_ENDPOINTS = {
   saved: "/api/saved",
   cart: "/api/cart",
   orders: "/api/orders",
+  myOrders: "/api/orders/my",
+  orderDetails: (id) => `/api/orders/${id}`,
+  trackOrder: "/api/orders/track",
   reviews: "/api/reviews",
   sellerDashboard: "/api/seller/dashboard",
+  sellerOrders: "/api/seller/orders",
+  sellerOrderDetails: (id) => `/api/seller/orders/${encodeURIComponent(id)}`,
+  sellerOrderStatus: (id) => `/api/seller/orders/${encodeURIComponent(id)}/status`,
   adminDashboard: "/api/admin/dashboard",
   productCreate: "/api/product",
   categories: "/api/categories",
@@ -31,24 +37,25 @@ export function getToken() {
 }
 
 export async function apiRequest(endpoint, options = {}) {
-  const headers = new Headers(options.headers || {});
+  const { skipAuth = false, ...requestOptions } = options;
+  const headers = new Headers(requestOptions.headers || {});
   if (
-    options.body &&
-    !(typeof FormData !== "undefined" && options.body instanceof FormData) &&
+    requestOptions.body &&
+    !(typeof FormData !== "undefined" && requestOptions.body instanceof FormData) &&
     !headers.has("Content-Type")
   ) {
     headers.set("Content-Type", "application/json");
   }
 
   const token = getToken();
-  if (token) {
+  if (token && !skipAuth) {
     headers.set("Authorization", `Bearer ${token}`);
   }
 
   let response;
   try {
     response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      ...options,
+      ...requestOptions,
       headers,
     });
   } catch (cause) {

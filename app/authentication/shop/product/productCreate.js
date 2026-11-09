@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { API_ENDPOINTS, apiRequest, getToken } from "../../../lib/api";
-import { fetchCategoryHierarchy, getErrorMessage, getProductImages } from "../../../lib/catalog";
+import { fetchCategoryHierarchy, getErrorMessage, getProductImage, getProductImages } from "../../../lib/catalog";
 import CategoryHierarchyPicker from "../../../components/categories/CategoryHierarchyPicker";
 import "../../../commerce.css";
 
@@ -14,7 +14,6 @@ const emptyForm = {
   price: "",
   discountPrice: "",
   stockQuantity: "",
-  imageUrls: "",
 };
 
 export default function ProductCreate() {
@@ -23,6 +22,8 @@ export default function ProductCreate() {
   const [form, setForm] = useState(emptyForm);
   const [categories, setCategories] = useState([]);
   const [images, setImages] = useState([]);
+  const [existingImages, setExistingImages] = useState([]);
+  const [imageUrlInput, setImageUrlInput] = useState("");
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(Boolean(editId));
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -49,8 +50,8 @@ export default function ProductCreate() {
             price: product.price ?? "",
             discountPrice: product.discountPrice ?? "",
             stockQuantity: product.stockQuantity ?? "",
-            imageUrls: getProductImages(product).join("\n"),
           });
+          setExistingImages(getProductImages(product).map((image) => getProductImage({ images: [image] })).filter(Boolean));
         }
       })
       .catch((cause) => {
@@ -81,6 +82,12 @@ export default function ProductCreate() {
     event.target.value = "";
   };
 
+  const addImageUrls = () => {
+    const nextUrls = imageUrlInput.split(/\r?\n|,/).map((url) => url.trim()).filter(Boolean);
+    setExistingImages((current) => [...new Set([...current, ...nextUrls])]);
+    setImageUrlInput("");
+  };
+
   const submit = async (event) => {
     event.preventDefault();
     setMessage("");
@@ -96,7 +103,7 @@ export default function ProductCreate() {
       setMessage("Price and stock values must be valid non-negative numbers.");
       return;
     }
-    const imageUrls = form.imageUrls.split(/\r?\n|,/).map((url) => url.trim()).filter(Boolean);
+    const imageUrls = existingImages;
     if (!images.length && !imageUrls.length) {
       setMessage("Add at least one product image file or image URL.");
       return;
@@ -133,6 +140,8 @@ export default function ProductCreate() {
       if (!editId) {
         setForm(emptyForm);
         setImages([]);
+        setExistingImages([]);
+        setImageUrlInput("");
       }
     } catch (cause) {
       setMessage(getErrorMessage(cause, "Could not save product."));
@@ -166,8 +175,16 @@ export default function ProductCreate() {
             <div className="form-field"><label htmlFor="discountPrice">Discount price (optional)</label><input id="discountPrice" name="discountPrice" type="number" min="0" step="0.01" value={form.discountPrice} onChange={update} /></div>
             <div className="form-field"><label htmlFor="stockQuantity">Stock quantity</label><input id="stockQuantity" name="stockQuantity" type="number" min="0" step="1" value={form.stockQuantity} onChange={update} required /></div>
             <div className="form-field wide"><label htmlFor="description">Description</label><textarea id="description" name="description" value={form.description} onChange={update} required /></div>
-            <div className="form-field wide"><label htmlFor="imageUrls">Image URLs (one per line)</label><textarea id="imageUrls" name="imageUrls" value={form.imageUrls} onChange={update} placeholder="https://example.com/product.jpg" /></div>
-            <div className="form-field wide"><label htmlFor="images">Product image files</label><input id="images" name="images" type="file" accept="image/*" multiple onChange={addImages} />
+            <div className="form-field wide"><label htmlFor="imageUrls">Product images</label>
+              {existingImages.length > 0 && <div className="image-preview-grid">{existingImages.map((url) => <div className="image-preview-item" key={url}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="image-preview" src={url} alt="Existing product" />
+                <button type="button" className="image-remove-button" onClick={() => setExistingImages((current) => current.filter((image) => image !== url))}>Remove</button>
+              </div>)}</div>}
+              <textarea id="imageUrls" name="imageUrls" value={imageUrlInput} onChange={(event) => setImageUrlInput(event.target.value)} placeholder="Add image URL(s), one per line" />
+              <button type="button" className="commerce-button light" onClick={addImageUrls} style={{ marginTop: 8 }}>Add image URL</button>
+            </div>
+            <div className="form-field wide"><label htmlFor="images">Add image files</label><input id="images" name="images" type="file" accept="image/*" multiple onChange={addImages} />
               {imagePreviews.length > 0 && <div className="image-preview-grid">{imagePreviews.map((preview, index) => <div className="image-preview-item" key={preview}><img className="image-preview" src={preview} alt={`Product preview ${index + 1}`} /><button type="button" className="image-remove-button" onClick={() => setImages((current) => current.filter((_, imageIndex) => imageIndex !== index))}>Remove</button></div>)}</div>}
             </div>
           </div>

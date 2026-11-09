@@ -19,7 +19,7 @@
   background: #ffffff;
   border-radius: 10px;
   padding: 38px;
-  border: 1px solid #dedede;
+  border: 1px solid var(--theme-border);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
   box-sizing: border-box;
 }
@@ -48,15 +48,15 @@
   height: 32px;
   border: 0;
   border-radius: 50%;
-  background: #f3f3f3;
-  color: #333333;
+  background: var(--theme-surface-muted);
+  color: var(--theme-foreground);
   font-size: 24px;
   line-height: 1;
 }
 
 .auth-close:hover {
-  background: #e5e5e5;
-  color: #000000;
+  background: var(--theme-border-muted);
+  color: var(--theme-dark);
 }
 
 @keyframes auth-fade-in {
@@ -82,14 +82,14 @@
 .auth-title {
   font-size: 24px;
   font-weight: 700;
-  color: #000000;
+  color: var(--theme-dark);
   margin: 0 0 6px 0;
   letter-spacing: -0.5px;
 }
 
 .auth-subtitle {
   font-size: 14px;
-  color: #666666;
+  color: var(--theme-muted);
   margin: 0;
 }
 
@@ -104,15 +104,15 @@
 }
 
 .alert-success {
-  background-color: #f2f2f2;
-  color: #222222;
-  border: 1px solid #cccccc;
+  background-color: var(--theme-surface-muted);
+  color: var(--theme-dark);
+  border: 1px solid var(--theme-border);
 }
 
 .alert-error {
-  background-color: #eeeeee;
-  color: #111111;
-  border: 1px solid #bbbbbb;
+  background-color: var(--theme-border-muted);
+  color: var(--theme-dark);
+  border: 1px solid var(--theme-accent-light);
 }
 
 /* Form */
@@ -130,7 +130,7 @@
 .form-group label {
   font-size: 13.5px;
   font-weight: 600;
-  color: #222222;
+  color: var(--theme-dark);
   margin-bottom: 6px;
 }
 
@@ -147,7 +147,7 @@
 
 .forgot-link {
   font-size: 12.5px;
-  color: #000000;
+  color: var(--theme-dark);
   font-weight: 600;
   text-decoration: none;
 }
@@ -161,9 +161,9 @@
   height: 44px;
   padding: 0 14px;
   font-size: 14px;
-  color: #111111;
+  color: var(--theme-dark);
   background: #ffffff;
-  border: 1px solid #cfcfcf;
+  border: 1px solid var(--theme-border);
   border-radius: 8px;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
@@ -171,12 +171,12 @@
 }
 
 .form-group input:focus {
-  border-color: #000000;
+  border-color: var(--theme-dark);
   box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
 }
 
 .form-group input::placeholder {
-  color: #888888;
+  color: var(--theme-muted);
 }
 
 /* Password input with toggle */
@@ -197,13 +197,13 @@
   border: none;
   font-size: 12.5px;
   font-weight: 600;
-  color: #666666;
+  color: var(--theme-muted);
   cursor: pointer;
   padding: 4px;
 }
 
 .pwd-toggle:hover {
-  color: #111111;
+  color: var(--theme-dark);
 }
 
 /* Options */
@@ -218,7 +218,7 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #666666;
+  color: var(--theme-muted);
   cursor: pointer;
 }
 
@@ -226,7 +226,7 @@
   width: 16px;
   height: 16px;
   cursor: pointer;
-  accent-color: #000000;
+  accent-color: var(--theme-dark);
 }
 
 /* Submit Button */
@@ -235,7 +235,7 @@
   height: 44px;
   border: none;
   border-radius: 8px;
-  background: #000000;
+  background: var(--theme-dark);
   color: #ffffff;
   font-size: 14.5px;
   font-weight: 600;
@@ -245,7 +245,7 @@
 }
 
 .submit-btn:hover {
-  background: #222222;
+  background: var(--theme-dark);
 }
 
 .submit-btn:active {
@@ -263,7 +263,7 @@
   align-items: center;
   gap: 12px;
   margin: 22px 0 18px;
-  color: #777777;
+  color: var(--theme-muted);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.5px;
@@ -274,17 +274,17 @@
   content: "";
   flex: 1;
   height: 1px;
-  background: #dddddd;
+  background: var(--theme-border);
 }
 
 /* Google Button */
 .google-btn {
   width: 100%;
   height: 44px;
-  border: 1px solid #cfcfcf;
+  border: 1px solid var(--theme-border);
   border-radius: 8px;
   background: #ffffff;
-  color: #222222;
+  color: var(--theme-dark);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -296,8 +296,8 @@
 }
 
 .google-btn:hover {
-  background-color: #f5f5f5;
-  border-color: #999999;
+  background-color: var(--theme-surface-muted);
+  border-color: var(--theme-muted);
 }
 
 .google-icon {
@@ -308,12 +308,12 @@
 .auth-switch {
   text-align: center;
   font-size: 13.5px;
-  color: #666666;
+  color: var(--theme-muted);
   margin: 24px 0 0 0;
 }
 
 .auth-switch a {
-  color: #000000;
+  color: var(--theme-dark);
   font-weight: 600;
   text-decoration: none;
 }

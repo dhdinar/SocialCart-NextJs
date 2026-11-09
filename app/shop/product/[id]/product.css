@@ -14,7 +14,7 @@
 .pd-image-column { display: flex; flex-direction: column; min-width: 0; gap: 12px; }
 .pd-main-image { position: relative; display: grid; place-items: center; min-width: 0; overflow: hidden; border: 1px solid var(--theme-border-muted); border-radius: 14px; background: transparent; }
 .pd-main-image > img { display: block; width: auto; max-width: 100%; height: auto; object-fit: contain; }
-.pd-sale-badge { position: absolute; z-index: 1; top: 20px; left: 20px; padding: 8px 13px; border: 1px solid var(--theme-border); border-radius: 30px; background: var(--theme-background); color: var(--theme-dark); font-size: 12px; font-weight: 700; box-shadow: 0 3px 12px #15384a08; }
+.pd-sale-badge { position: absolute; z-index: 1; top: 20px; left: 20px; padding: 8px 13px; border: 1px solid var(--theme-border); border-radius: 30px; background: var(--theme-background); color: var(--theme-dark); font-size: 12px; font-weight: 700; box-shadow: 0 3px 12px #30253a08; }
 .pd-image-placeholder { display: grid; justify-items: center; align-content: center; min-height: 260px; gap: 14px; color: var(--theme-muted); font-size: 13px; }
 .pd-back-link { display: inline-block; margin-top: 22px; color: var(--theme-muted); font-size: 12px; text-decoration: none; }
 .pd-back-link:hover { color: var(--theme-accent-hover); }
@@ -75,7 +75,7 @@
 .pd-rating-field { margin: 0 0 20px; padding: 0; border: 0; }
 .pd-rating-field legend, .pd-review-form .form-field label { margin-bottom: 6px; color: var(--theme-foreground); font-size: 12px; font-weight: 700; }
 .pd-rating-options { display: flex; align-items: center; gap: 5px; }
-.pd-rating-options label { position: relative; display: grid; place-items: center; width: 34px; height: 36px; color: #b7c7cf; font-size: 29px; line-height: 1; cursor: pointer; }
+.pd-rating-options label { position: relative; display: grid; place-items: center; width: 34px; height: 36px; color: var(--theme-accent-light); font-size: 29px; line-height: 1; cursor: pointer; }
 .pd-rating-options label.selected { color: #bd8a38; }
 .pd-rating-options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .pd-rating-options label:has(input:focus-visible) { outline: 2px solid var(--theme-accent-hover); outline-offset: 2px; border-radius: 5px; }

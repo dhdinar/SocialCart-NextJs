@@ -13,13 +13,13 @@ const fallbackPosts = products.slice(0, 2).map((product, index) => ({
   handle: `@${product.shop.toLowerCase().replaceAll(" ", "")}`,
   time: index ? "5h" : "2h",
   avatar: product.shop.slice(0, 2).toUpperCase(),
-  avatarColor: index ? "#617b64" : "#c76f53",
+  avatarColor: index ? "var(--theme-accent-hover)" : "var(--theme-accent)",
   image: product.image,
   caption: product.description,
   likes: 120 + index * 64,
   product: product.name,
   price: `$${product.price}`,
-  accent: index ? "#e7eee5" : "#f3e7df",
+  accent: index ? "var(--theme-surface-muted)" : "var(--theme-accent-soft)",
 }));
 
 export default function Home() {

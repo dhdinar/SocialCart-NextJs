@@ -99,6 +99,30 @@ export function getProductImages(product) {
   return product?.image ? [product.image] : [];
 }
 
+export function getProductImage(product) {
+  const image = getProductImages(product)[0];
+  if (typeof image === "string") return image;
+  return image?.url || image?.imageUrl || image?.src || "";
+}
+
+export function getShopImage(shop) {
+  const candidates = [
+    shop?.logo,
+    shop?.logoUrl,
+    shop?.image,
+    shop?.imageUrl,
+    shop?.avatar,
+    shop?.avatarUrl,
+  ];
+  for (const candidate of candidates) {
+    const source = typeof candidate === "string"
+      ? candidate
+      : candidate?.url || candidate?.imageUrl || candidate?.src;
+    if (typeof source === "string" && source.trim()) return source.trim();
+  }
+  return "";
+}
+
 export function formatCategoryPath(product, categories = []) {
   if (product?.categoryPath) {
     return Array.isArray(product.categoryPath)

@@ -30,9 +30,9 @@ export default function Following() {
       .catch(() => {});
   }, []);
   return (
-    <main className="commerce-page">
+    <main className="commerce-page account-following-page">
       <div className="commerce-shell">
-        <div className="commerce-heading">
+        <div className="commerce-heading-plain">
           <div>
             <p className="commerce-eyebrow">Your people</p>
             <h1>Following</h1>

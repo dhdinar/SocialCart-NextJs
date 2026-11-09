@@ -3,15 +3,19 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { API_ENDPOINTS, apiRequest } from "../lib/api";
+import { getProductImage } from "../lib/catalog";
 import { getStoredCart, saveCart } from "../shopData";
+import { accountHref } from "../profile/dashboardData";
 import "../commerce.css";
 
 export default function Cart() {
-  const [cart, setCart] = useState(getStoredCart);
+  const [cart, setCart] = useState([]);
   useEffect(() => {
+    const storedCart = getStoredCart();
+    setCart(storedCart);
     apiRequest(API_ENDPOINTS.cart)
       .then((data) =>
-        setCart(Array.isArray(data) ? data : data.items || getStoredCart()),
+        setCart(Array.isArray(data) ? data : data.items || storedCart),
       )
       .catch(() => {});
   }, []);
@@ -32,7 +36,7 @@ export default function Cart() {
   return (
     <main className="commerce-page">
       <div className="commerce-shell">
-        <div className="commerce-heading">
+        <div className="commerce-heading-plain">
           <div>
             <p className="commerce-eyebrow">Your picks</p>
             <h1>Your cart</h1>
@@ -45,7 +49,7 @@ export default function Cart() {
           <div className="empty-state">
             <h2>Nothing here yet.</h2>
             <p>Start with a product from the community.</p>
-            <Link href="/shop" className="commerce-button">
+            <Link href={accountHref("/shop")} className="commerce-button">
               Explore products
             </Link>
           </div>
@@ -54,7 +58,7 @@ export default function Cart() {
             <div className="cart-list">
               {cart.map((item) => (
                 <div className="cart-row" key={item.id}>
-                  <img className="cart-thumb" src={item.image} alt="" />
+                  <img className="cart-thumb" src={getProductImage(item)} alt="" />
                   <div className="cart-row-content">
                     <strong>{item.name}</strong>
                     <span>
@@ -97,7 +101,7 @@ export default function Cart() {
                 <span>Total</span>
                 <span>${total.toFixed(2)}</span>
               </div>
-              <Link href="/checkout" className="commerce-button full">
+              <Link href={accountHref("/checkout")} className="commerce-button full">
                 Continue to checkout
               </Link>
             </aside>

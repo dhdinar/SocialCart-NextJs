@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { API_ENDPOINTS, apiRequest } from "../lib/api";
 import { products as fallbackProducts } from "../shopData";
+import { accountHref } from "../profile/dashboardData";
 import "../commerce.css";
 
-export default function Saved() {
+export default function Saved({ accountShell = false }) {
   const [products, setProducts] = useState(fallbackProducts.slice(0, 3));
   useEffect(() => {
     apiRequest(API_ENDPOINTS.saved)
@@ -20,9 +21,9 @@ export default function Saved() {
       .catch(() => {});
   }, []);
   return (
-    <main className="commerce-page">
+    <main className="commerce-page account-saved-page">
       <div className="commerce-shell">
-        <div className="commerce-heading">
+        <div className="commerce-heading-plain">
           <div>
             <p className="commerce-eyebrow">Keep for later</p>
             <h1>Saved</h1>
@@ -32,7 +33,7 @@ export default function Saved() {
         <div className="product-grid">
           {products.map((product) => (
             <article className="product-card" key={product.id}>
-              <Link href={`/shop/product/${product.id}`}>
+              <Link href={accountShell ? accountHref(`/shop/product/${product.id}`) : `/shop/product/${product.id}`}>
                 <img
                   className="product-card-image"
                   src={product.image}

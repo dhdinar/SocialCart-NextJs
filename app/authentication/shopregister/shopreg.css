@@ -4,7 +4,7 @@
 	justify-content: center;
 	padding: 52px 20px;
 	box-sizing: border-box;
-	background: #f6f8fb;
+	background: var(--theme-background);
 }
 
 .shop-register-card {
@@ -13,9 +13,9 @@
 	align-self: flex-start;
 	padding: 42px;
 	background: #ffffff;
-	border: 1px solid #e2e8f0;
+	border: 1px solid var(--theme-border-muted);
 	border-radius: 14px;
-	box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+	box-shadow: 0 18px 40px rgba(80, 58, 96, 0.08);
 	box-sizing: border-box;
 }
 
@@ -26,7 +26,7 @@
 .shop-register-logo {
 	display: inline-block;
 	margin-bottom: 28px;
-	color: #0f172a;
+	color: var(--theme-dark);
 	font-size: 26px;
 	font-weight: 800;
 	letter-spacing: -0.5px;
@@ -34,12 +34,12 @@
 }
 
 .shop-register-logo span {
-	color: #ff4d6d;
+	color: var(--theme-accent);
 }
 
 .eyebrow {
 	margin: 0 0 8px;
-	color: #ff4d6d;
+	color: var(--theme-accent);
 	font-size: 11px;
 	font-weight: 800;
 	letter-spacing: 1.4px;
@@ -48,7 +48,7 @@
 
 .shop-register-header h1 {
 	margin: 0 0 8px;
-	color: #0f172a;
+	color: var(--theme-dark);
 	font-size: 28px;
 	letter-spacing: -0.7px;
 }
@@ -56,7 +56,7 @@
 .shop-register-subtitle {
 	max-width: 430px;
 	margin: 0 auto;
-	color: #64748b;
+	color: var(--theme-muted);
 	font-size: 14px;
 	line-height: 1.55;
 }
@@ -65,7 +65,7 @@
 	display: flex;
 	align-items: center;
 	margin: 32px 0 26px;
-	color: #94a3b8;
+	color: var(--theme-muted);
 	font-size: 12px;
 	font-weight: 700;
 }
@@ -82,18 +82,18 @@
 	width: 26px;
 	height: 26px;
 	place-items: center;
-	border: 1px solid #cbd5e1;
+	border: 1px solid var(--theme-border);
 	border-radius: 50%;
 	font-size: 12px;
 }
 
 .step-active {
-	color: #0f172a;
+	color: var(--theme-dark);
 }
 
 .step-active span {
-	border-color: #0f172a;
-	background: #0f172a;
+	border-color: var(--theme-dark);
+	background: var(--theme-dark);
 	color: #ffffff;
 }
 
@@ -101,11 +101,11 @@
 	flex: 1;
 	height: 1px;
 	margin: 0 12px;
-	background: #e2e8f0;
+	background: var(--theme-border-muted);
 }
 
 .step-line-active {
-	background: #0f172a;
+	background: var(--theme-dark);
 }
 
 .shop-alert {
@@ -142,7 +142,7 @@
 
 .form-group label {
 	margin-bottom: 6px;
-	color: #334155;
+	color: var(--theme-foreground);
 	font-size: 13px;
 	font-weight: 700;
 }
@@ -151,11 +151,11 @@
 .form-group textarea {
 	width: 100%;
 	padding: 0 13px;
-	border: 1px solid #cbd5e1;
+	border: 1px solid var(--theme-border);
 	border-radius: 8px;
 	outline: none;
 	background: #ffffff;
-	color: #0f172a;
+	color: var(--theme-dark);
 	font: inherit;
 	font-size: 14px;
 	box-sizing: border-box;
@@ -174,13 +174,13 @@
 
 .form-group input:focus,
 .form-group textarea:focus {
-	border-color: #0f172a;
-	box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+	border-color: var(--theme-dark);
+	box-shadow: 0 0 0 3px rgba(80, 58, 96, 0.08);
 }
 
 .form-group input::placeholder,
 .form-group textarea::placeholder {
-	color: #94a3b8;
+	color: var(--theme-muted);
 }
 
 .password-wrapper {
@@ -198,7 +198,7 @@
 	padding: 4px;
 	border: 0;
 	background: transparent;
-	color: #64748b;
+	color: var(--theme-muted);
 	cursor: pointer;
 	font-size: 12px;
 	font-weight: 700;
@@ -206,7 +206,7 @@
 }
 
 .password-toggle:hover {
-	color: #0f172a;
+	color: var(--theme-dark);
 }
 
 .field-grid {
@@ -228,13 +228,13 @@
 	width: 100%;
 	margin-top: 4px;
 	border: 0;
-	background: #0f172a;
+	background: var(--theme-dark);
 	color: #ffffff;
 	transition: background-color 0.2s, transform 0.1s;
 }
 
 .shop-submit:hover {
-	background: #1e293b;
+	background: var(--theme-foreground);
 }
 
 .shop-submit:active {
@@ -255,13 +255,13 @@
 .back-button {
 	min-width: 100px;
 	padding: 0 18px;
-	border: 1px solid #cbd5e1;
+	border: 1px solid var(--theme-border);
 	background: #ffffff;
-	color: #334155;
+	color: var(--theme-foreground);
 }
 
 .back-button:hover {
-	background: #f8fafc;
+	background: var(--theme-surface);
 }
 
 .shop-actions .shop-submit {
@@ -270,13 +270,13 @@
 
 .shop-signin {
 	margin: 26px 0 0;
-	color: #64748b;
+	color: var(--theme-muted);
 	font-size: 13.5px;
 	text-align: center;
 }
 
 .shop-signin a {
-	color: #ff4d6d;
+	color: var(--theme-accent);
 	font-weight: 700;
 	text-decoration: none;
 }

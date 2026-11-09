@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getStoredCart, saveCart } from "../../shopData";
+import { getProductImage } from "../../lib/catalog";
 import Login from "../../authentication/login/login";
 import SocialCartLogo from "../brand/socialCartLogo";
 import "./navbar.css";
@@ -285,7 +286,7 @@ export default function Navbar() {
                 <div className="cart-drawer-items">
                   {cart.map((item) => (
                     <div className="cart-drawer-item" key={item.id}>
-                      <img src={item.image} alt="" />
+                      <img src={getProductImage(item)} alt="" />
                       <div className="cart-drawer-item-info">
                         <strong>{item.name}</strong>
                         <span>{item.shop}</span>

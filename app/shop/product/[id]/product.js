@@ -8,9 +8,11 @@ import {
   formatCategoryPath,
   fetchCategoryHierarchy,
   getErrorMessage,
+  getProductImage,
   getProductImages,
 } from "../../../lib/catalog";
 import { getStoredCart, saveCart } from "../../../shopData";
+import { accountHref } from "../../../profile/dashboardData";
 import "../../../commerce.css";
 import "./product.css";
 
@@ -27,8 +29,9 @@ function Icon({ name, ...props }) {
 
 const formatPrice = (value) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(value) || 0);
 
-export default function Product() {
+export default function Product({ accountShell = false }) {
   const { id } = useParams();
+  const shopHref = accountShell ? accountHref("/shop") : "/shop";
   const [product, setProduct] = useState(null);
   const [categories, setCategories] = useState([]);
   const [state, setState] = useState("loading");
@@ -71,10 +74,10 @@ export default function Product() {
     return <main className="commerce-page product-detail-page"><div className="commerce-shell product-loading" role="status" aria-label="Loading product"><div className="product-skeleton product-skeleton-image" /><div><div className="product-skeleton product-skeleton-line" /><div className="product-skeleton product-skeleton-title" /><div className="product-skeleton product-skeleton-line" /><p>Finding your next favorite...</p></div></div></main>;
   }
   if (state === "error") {
-    return <main className="commerce-page"><div className="commerce-shell empty-state" role="alert"><h2>Unable to load product</h2><p>{error}</p><Link href="/shop" className="commerce-button">Back to shop</Link></div></main>;
+    return <main className="commerce-page"><div className="commerce-shell empty-state" role="alert"><h2>Unable to load product</h2><p>{error}</p><Link href={shopHref} className="commerce-button">Back to shop</Link></div></main>;
   }
   if (state === "not-found" || !product) {
-    return <main className="commerce-page"><div className="commerce-shell empty-state"><h2>Product not found</h2><Link href="/shop" className="commerce-button">Back to shop</Link></div></main>;
+    return <main className="commerce-page"><div className="commerce-shell empty-state"><h2>Product not found</h2><Link href={shopHref} className="commerce-button">Back to shop</Link></div></main>;
   }
 
   const productImages = getProductImages(product);
@@ -92,7 +95,7 @@ export default function Product() {
       return;
     }
     if (existing) existing.quantity = currentQuantity + quantity;
-    else cart.push({ ...product, quantity });
+    else cart.push({ ...product, image: getProductImage(product), quantity });
     try {
       saveCart(cart);
       setCartMessage(`${quantity} ${quantity === 1 ? "item" : "items"} added to your cart.`);
@@ -122,7 +125,7 @@ export default function Product() {
     <main className="commerce-page product-detail-page">
       <div className="commerce-shell">
         <nav className="pd-breadcrumb" aria-label="Breadcrumb">
-          <Link href="/shop">Shop</Link><Icon name="arrow" width="12" height="12" />
+          <Link href={shopHref}>Shop</Link><Icon name="arrow" width="12" height="12" />
           {categoryPath && <><span>{categoryPath}</span><Icon name="arrow" width="12" height="12" /></>}
           <span aria-current="page">{product.name}</span>
         </nav>
@@ -141,7 +144,7 @@ export default function Product() {
                 </div>
               )) : <div className="pd-main-image"><div className="pd-image-placeholder"><Icon name="image" width="48" height="48" /><span>No image available</span></div></div>}
             </div>
-            <Link className="pd-back-link" href="/shop">← Continue exploring the shop</Link>
+            <Link className="pd-back-link" href={shopHref}>← Continue exploring the shop</Link>
           </section>
 
           <section className="pd-copy" aria-labelledby="product-title">

@@ -1,0 +1,187 @@
+/* Shared account theme; each feature keeps its own layout and interactions. */
+.account-shell .account-main > :is(.commerce-page, .oh-page, .co-page, .profile-page) {
+  --oh-ink: var(--theme-foreground);
+  --oh-muted: var(--theme-muted);
+  --oh-line: var(--theme-border);
+  --oh-blue: var(--theme-accent-hover);
+  --profile-ink: var(--theme-foreground);
+  --profile-muted: var(--theme-muted);
+  --profile-border: var(--theme-border);
+  --profile-blue: var(--theme-accent-hover);
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: calc(100dvh - 140px);
+  margin: 0;
+  padding: 0;
+  background: #ffffff;
+  color: #313131;
+}
+.account-shell :is(.commerce-shell, .oh-shell, .profile-shell) { width: 100%; max-width: none; }
+.account-shell .profile-seller-page > .profile-shell { width: min(1260px, 100%); margin-inline: auto; }
+
+/* Keep feature pages compact inside the sidebar; dashboards retain their full width. */
+.account-shell .account-main > :is(.commerce-page, .oh-page, .co-page) {
+  max-width: 1120px;
+  margin-inline: calc(50% - 590px);
+}
+
+/* Page introductions share the dashboard's typography and rounded silhouette. */
+.account-shell :is(.commerce-heading, .checkout-header, .oh-header, .co-header, .profile-page-heading) {
+  position: relative;
+  align-items: center;
+  min-height: 158px;
+  gap: 22px;
+  margin: 0 0 22px;
+  padding: 29px 32px;
+  border: 0;
+  border-radius: 27px;
+  background: var(--theme-hero-gradient);
+  color: #ffffff;
+}
+.account-shell :is(.commerce-heading, .checkout-header, .oh-header, .co-header, .profile-page-heading) h1 {
+  margin: 5px 0 10px;
+  color: inherit;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(29px, 3.2vw, 44px);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.account-shell :is(.oh-header, .co-header) h1 > span { color: var(--theme-accent-light); }
+.account-shell .account-main :is(.commerce-heading, .checkout-header, .oh-header, .co-header, .profile-page-heading) p { max-width: 430px; margin: 5px 0 0; color: #d2d2d2; font-size: 12px; line-height: 1.6; }
+.account-shell :is(.commerce-heading, .checkout-header, .oh-header, .co-header, .profile-page-heading) :is(.commerce-eyebrow, .oh-eyebrow, .profile-eyebrow) { margin: 0 0 8px; color: var(--theme-accent-light); font-size: 9px; font-weight: 600; letter-spacing: .14em; }
+.account-shell :is(.commerce-heading, .checkout-header, .oh-header, .co-header, .profile-page-heading) > :is(.commerce-button, .oh-button, .profile-button),
+.account-shell .co-header > div > .oh-button { flex-shrink: 0; border: 1px solid #ffffff60; background: #ffffff10; color: #ffffff; }
+.account-shell .oh-breadcrumb { margin-bottom: 15px; font-size: 11px; }
+.account-shell .profile-seller-page .profile-welcome { border: 0; border-radius: 25px; background: linear-gradient(120deg, var(--theme-border-muted), var(--theme-surface-muted)); box-shadow: none; }
+.account-shell .profile-welcome .profile-avatar { border-radius: 50%; background: var(--theme-muted); }
+.account-shell .profile-welcome .profile-summary h2 { font-family: Georgia, serif; font-size: 29px; font-weight: 400; }
+
+/* Orders remain lists; saved products remain a photo-led collection. */
+.account-shell :is(.oh-stat, .co-stats > div, .stat-card, .profile-stat) { border: 1px solid var(--theme-border); border-radius: 23px; background: var(--theme-card); box-shadow: none; }
+.account-shell :is(.oh-stat, .co-stats > div, .stat-card, .profile-stat):nth-child(2) { background: var(--theme-card); }
+.account-shell :is(.oh-stat, .co-stats > div, .stat-card, .profile-stat):nth-child(3) { background: var(--theme-surface-muted); }
+.account-shell :is(.oh-stat, .co-stats > div, .stat-card, .profile-stat):nth-child(4) { background: var(--theme-card); }
+.account-shell :is(.oh-stat, .co-stats > div, .stat-card, .profile-stat) strong { color: #363636; font-family: Georgia, serif; font-size: 32px; font-weight: 400; }
+.account-shell :is(.oh-stat, .co-stats > div, .stat-card, .profile-stat) :is(.oh-icon-tile, .profile-icon-tile) { border: 0; border-radius: 50%; background: #ffffff80; color: #717171; }
+.account-shell :is(.oh-order-card, .oh-detail-card, .co-orders, .co-detail, .dashboard-card, .profile-dashboard-card, .form-panel, .cart-list, .summary-panel, .checkout-section, .checkout-summary) { border-color: #e7e7e7; border-radius: 24px; background: #fcfcfc; box-shadow: none; }
+.account-shell .oh-order-card { background: #fafafa; }
+.account-shell :is(.oh-tracker, .oh-help-card) { border-color: var(--theme-border); border-radius: 24px; background: var(--theme-soft-gradient); box-shadow: none; }
+.account-shell :is(.profile-dashboard-card, .co-orders, .co-detail, .form-panel) h2 { color: #3b3b3b; }
+.account-shell :is(.profile-action, .co-row) { border-color: #e5e5e5; border-radius: 17px; background: white; }
+.account-shell .profile-action:hover, .account-shell .co-row:hover { border-color: #bababa; background: #f7f7f7; }
+.account-shell .co-row.active { border-color: #b3b3b3; background: #f1f1f1; }
+.account-shell .co-detail { top: 90px; }
+.account-shell .profile-icon-tile { border-color: #e1e1e1; background: #f0f0f0; color: #7b7b7b; }
+.account-shell .profile-actions { gap: 11px; }
+.account-shell :is(.oh-section-heading, .co-section-title) h2,
+.account-shell .summary-panel h2 { font-family: Georgia, serif; font-size: 24px; font-weight: 400; letter-spacing: -.025em; }
+.account-shell :is(.oh-filters, .profile-order-tabs) { border-color: #e6e6e6; }
+.account-shell .oh-filters button.is-active { border-color: #969696; color: #747474; }
+.account-shell .oh-filters button.is-active span { background: #e9e9e9; }
+.account-shell .oh-search, .account-shell .oh-sort select { border-color: #e5e5e5; border-radius: 15px; }
+.account-shell :is(.commerce-button, .oh-button, .profile-button, .shop-show-all) { border-color: #343434; border-radius: 25px; background: #292929; color: white; font-size: 12px; font-weight: 600; text-decoration: none; }
+.account-shell :is(.commerce-button.light, .oh-button-outline, .profile-button-outline, .shop-show-all) { border-color: var(--theme-border); background: var(--theme-card); color: var(--theme-foreground); }
+.account-shell :is(.commerce-button, .oh-button, .profile-button, .shop-show-all):hover { border-color: var(--theme-accent-hover); background: var(--theme-accent-hover); color: white; }
+.account-shell .danger-button { border-color: #ebcbd3; background: #faedf1; color: #a24b65; }
+.account-shell .cart-layout { grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; }
+.account-shell .cart-list { padding: 9px 23px; }
+.account-shell .cart-row { gap: 18px; padding: 22px 0; border-color: #e9e9e9; }
+.account-shell .cart-thumb { width: 90px; height: 105px; flex-shrink: 0; border-radius: 17px; }
+.account-shell .cart-row-content { min-width: 0; }
+.account-shell .cart-row-content strong { overflow-wrap: anywhere; }
+.account-shell .quantity-controls { flex-shrink: 0; gap: 10px; }
+.account-shell .quantity-controls button { width: 29px; height: 29px; border-color: #dcdcdc; border-radius: 50%; color: #606060; }
+.account-shell .summary-panel { padding: 27px; border: 1px solid var(--theme-border); background: var(--theme-soft-gradient); }
+.account-shell .summary-total { border-color: #d6d6d6; }
+.account-shell .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.account-shell .product-card { overflow: hidden; border-color: var(--theme-border); border-radius: 23px; background: var(--theme-card); }
+.account-shell .product-card-image { aspect-ratio: 1 / 1.12; border-radius: 0; background: #e8e8e8; object-fit: cover; }
+.account-shell .product-card-content { padding: 18px; }
+.account-shell .product-card-content h2 { color: #3b3b3b; font-size: 16px; }
+.account-shell .product-shop { color: #898989; }
+.account-shell .product-rating { color: #888888; }
+.account-shell .account-saved-page .commerce-heading { background: var(--theme-hero-gradient); color: var(--theme-on-dark); }
+.account-shell .account-main .account-saved-page .commerce-heading p { color: var(--theme-muted-on-dark); }
+.account-shell .account-saved-page .product-card:nth-child(3n + 2) { background: var(--theme-card); }
+.account-shell .account-following-page .commerce-heading { background: var(--theme-hero-gradient); color: var(--theme-on-dark); }
+.account-shell .account-main .account-following-page .commerce-heading p { color: var(--theme-muted-on-dark); }
+.account-shell .account-following-page .simple-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); }
+.account-shell .account-following-page .dashboard-card { display: flex; flex-direction: column; align-items: flex-start; min-height: 220px; padding: 27px; border: 1px solid var(--theme-border); background: var(--theme-card); }
+.account-shell .account-following-page .dashboard-card:nth-child(2n) { background: var(--theme-card); }
+.account-shell .account-following-page .dashboard-card h2 { font-family: Georgia, serif; font-size: 26px; font-weight: 400; }
+.account-shell .account-following-page .dashboard-card .commerce-button { margin-top: auto; }
+.account-shell .form-panel { width: min(800px, 100%); max-width: none; padding: 29px; }
+.account-shell .form-panel h2 { font-family: Georgia, serif; font-size: 27px; font-weight: 400; }
+.account-shell .form-field :is(input, textarea, select) { min-width: 0; max-width: 100%; border-color: #e0e0e0; border-radius: 13px; background: #ffffff; color: #4b4b4b; }
+.account-shell .form-field input { min-height: 46px; }
+.account-shell .form-field label { color: #707070; }
+.account-shell .empty-state { border: 1px solid #ebebeb; border-radius: 25px; background: #f8f8f8; color: #858585; }
+.account-shell .empty-state h2 { color: #505050; }
+.account-shell .seller-product-row { gap: 15px; padding: 19px 0; border-color: #e8e8e8; }
+.account-shell .seller-product-actions { flex-shrink: 0; }
+.account-shell .shop-details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+.account-shell .shop-detail { padding: 26px; border-radius: 24px; background: #f1f1f1; }
+.account-shell .shop-detail:nth-child(2) { background: var(--theme-border-muted); }
+.account-shell .shop-detail dt { margin-bottom: 10px; color: #878787; font-size: 11px; }
+.account-shell .shop-detail dd { margin: 0; color: #494949; font-size: 16px; overflow-wrap: anywhere; }
+
+/* Account navigation pages use a plain text introduction instead of a hero card. */
+.account-shell.account-buyer .oh-header,
+.account-shell.account-seller :is(.commerce-heading, .co-header) {
+  min-height: 0;
+  margin-bottom: 28px;
+  padding: 8px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--theme-foreground);
+  box-shadow: none;
+}
+.account-shell.account-buyer .oh-header h1,
+.account-shell.account-seller :is(.commerce-heading, .co-header) h1 {
+  color: var(--theme-foreground);
+}
+.account-shell.account-buyer .oh-header > div > p:last-child,
+.account-shell.account-seller :is(.commerce-heading, .co-header) p:not(.commerce-eyebrow):not(.oh-eyebrow) {
+  color: var(--theme-muted);
+}
+.account-shell.account-buyer .oh-header > .oh-button,
+.account-shell.account-seller :is(.commerce-heading, .co-header) > :is(.commerce-button, .oh-button) {
+  border-color: var(--theme-border);
+  background: var(--theme-foreground);
+  color: var(--theme-on-accent);
+}
+
+@media (max-width: 1100px) {
+  .account-shell .cart-layout { grid-template-columns: minmax(0, 1fr) 260px; gap: 15px; }
+  .account-shell .cart-list { padding-inline: 17px; }
+  .account-shell .cart-thumb { width: 70px; height: 85px; }
+  .account-shell .cart-row { gap: 13px; }
+}
+@media (max-width: 900px) {
+  .account-shell :is(.oh-history-layout, .cart-layout, .co-workspace) { grid-template-columns: minmax(0, 1fr); }
+  .account-shell .oh-sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 15px; }
+  .account-shell .co-detail { position: static; }
+  .account-shell .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .account-shell :is(.commerce-heading, .checkout-header, .oh-header, .co-header, .profile-page-heading) { flex-wrap: wrap; min-height: 155px; gap: 14px; margin-bottom: 16px; padding: 25px 22px; border-radius: 23px; }
+  .account-shell :is(.commerce-heading, .checkout-header, .oh-header, .co-header, .profile-page-heading) h1 { font-size: 32px; }
+  .account-shell :is(.commerce-heading, .checkout-header, .oh-header, .co-header, .profile-page-heading) p { font-size: 11px; }
+  .account-shell .oh-sidebar { grid-template-columns: minmax(0, 1fr); }
+  .account-shell .product-grid { gap: 11px; }
+  .account-shell .product-card { border-radius: 18px; }
+  .account-shell .product-card-content { padding: 12px; }
+  .account-shell .product-card-content h2 { font-size: 14px; }
+  .account-shell .cart-row { flex-wrap: wrap; gap: 12px; }
+  .account-shell .cart-row-content { flex-basis: calc(100% - 90px); }
+  .account-shell .quantity-controls { margin-left: 82px; }
+  .account-shell .shop-details-grid { grid-template-columns: minmax(0, 1fr); }
+  .account-shell .form-panel { padding: 22px 18px; }
+  .account-shell .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .account-shell .seller-product-row, .account-shell .seller-product-actions { flex-wrap: wrap; }
+  .account-shell .co-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

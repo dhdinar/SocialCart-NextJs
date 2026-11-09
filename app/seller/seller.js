@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { API_ENDPOINTS, apiRequest } from "../lib/api";
 import { getErrorMessage, getProducts } from "../lib/catalog";
+import { ItemImage } from "../orders/orderUi";
 import "../commerce.css";
 
 const fallback = {
@@ -82,7 +83,8 @@ export default function Seller() {
             <div className="seller-product-list">
               {products.map((product) => (
                 <div className="seller-product-row" key={product.id}>
-                  <div><strong>{product.name}</strong><span>{product.stockQuantity ?? 0} in stock · ${product.discountPrice ?? product.price}</span></div>
+                  <ItemImage item={product} />
+                  <div className="seller-product-info"><strong>{product.name}</strong><span>{product.stockQuantity ?? 0} in stock · ${product.discountPrice ?? product.price}</span></div>
                   <div className="seller-product-actions">
                     <Link href={`/authentication/shop/product?id=${product.id}`} className="commerce-button light">Edit</Link>
                     <button type="button" className="commerce-button danger-button" onClick={() => deleteProduct(product)}>Delete</button>

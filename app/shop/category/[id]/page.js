@@ -1,9 +1,6 @@
 import Shop from "../../shop";
-import AccountShell from "../../../components/account/accountShell";
 
-export default async function Page({ params, searchParams }) {
+export default async function Page({ params }) {
   const { id } = await params;
-  const { accountShell } = await searchParams;
-  const content = <Shop key={id} fullCategoryId={id} accountShell={accountShell === "true"} />;
-  return accountShell === "true" ? <AccountShell>{content}</AccountShell> : content;
+  return <Shop key={id} fullCategoryId={id} />;
 }

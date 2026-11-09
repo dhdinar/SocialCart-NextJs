@@ -3,15 +3,15 @@
 .about-page {
   padding-bottom: 96px;
   background:
-    radial-gradient(circle at 8% 0%, #eaf6fc 0, transparent 28%),
+    radial-gradient(circle at 8% 0%, var(--theme-surface) 0, transparent 28%),
     #fff;
-  --about-accent: #6cb6e1;
-  --about-accent-dark: #3d91c2;
-  --about-accent-soft: #eaf6fc;
-  --about-surface: #f7fcff;
-  --about-border: #d7edf8;
-  --about-ink: #172b35;
-  --about-muted: #58717d;
+  --about-accent: var(--theme-accent);
+  --about-accent-dark: var(--theme-accent-hover);
+  --about-accent-soft: var(--theme-accent-soft);
+  --about-surface: var(--theme-surface);
+  --about-border: var(--theme-border);
+  --about-ink: var(--theme-foreground);
+  --about-muted: var(--theme-muted);
 }
 
 .about-page .commerce-eyebrow {
@@ -57,7 +57,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--about-accent);
-  box-shadow: 0 0 0 3px rgba(108, 182, 225, 0.22);
+  box-shadow: 0 0 0 3px rgba(80, 58, 96, 0.22);
 }
 
 .about-hero-title {
@@ -171,7 +171,7 @@
   top: 15%;
   height: 70%;
   width: 1px;
-  background: #c9e6f5;
+  background: var(--theme-border);
 }
 
 .about-stat-value {
@@ -247,8 +247,8 @@
 }
 
 .about-quote-box {
-  background: #15384a;
-  color: #f4fbfe;
+  background: var(--theme-dark);
+  color: var(--theme-surface);
   border-radius: 12px;
   padding: 38px 34px;
   position: relative;
@@ -260,7 +260,7 @@
   font-size: 19px;
   font-style: italic;
   line-height: 1.55;
-  color: #e6f5fc;
+  color: var(--theme-surface-muted);
 }
 
 .about-quote-author {
@@ -293,7 +293,7 @@
 
 .about-author-info span {
   font-size: 12px;
-  color: #b9d5e2;
+  color: var(--theme-border);
 }
 
 /* Pillars / Values */
@@ -381,7 +381,7 @@
   font-size: 13px;
   font-weight: 700;
   border-radius: 6px;
-  border: 1px solid #c9e6f5;
+  border: 1px solid var(--theme-border);
   background: #fff;
   color: var(--about-muted);
   cursor: pointer;
@@ -457,7 +457,7 @@
 
 .about-maker-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 28px -12px rgba(61, 145, 194, 0.3);
+  box-shadow: 0 12px 28px -12px rgba(80, 58, 96, 0.3);
 }
 
 .about-maker-cover {
@@ -507,7 +507,7 @@
 
 /* Call To Action Banner */
 .about-cta-card {
-  background: #15384a;
+  background: var(--theme-dark);
   color: #fff;
   border-radius: 14px;
   padding: 56px 40px;
@@ -531,7 +531,7 @@
   max-width: 520px;
   font-size: 15px;
   line-height: 1.6;
-  color: #c5deea;
+  color: var(--theme-border);
   margin: 0 0 10px;
 }
 
@@ -589,7 +589,7 @@
   min-height: 44px;
   padding: 0 24px;
   border-radius: 5px;
-  border: 1px solid #c9e6f5;
+  border: 1px solid var(--theme-border);
   background: #fff;
   color: var(--about-ink);
   font-size: 13px;

@@ -21,7 +21,7 @@ export default function Search() {
   return (
     <main className="commerce-page">
       <div className="commerce-shell">
-        <div className="commerce-heading">
+        <div className="commerce-heading-plain">
           <div>
             <p className="commerce-eyebrow">Find your next favorite</p>
             <h1>Search</h1>
