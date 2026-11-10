@@ -29,6 +29,57 @@ function Icon({ name, ...props }) {
 
 const formatPrice = (value) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(value) || 0);
 
+function getShopUsername(product) {
+  const shop = product?.shop;
+  return (
+    product?.username ||
+    product?.shopUsername ||
+    product?.shop?.shopUsername ||
+    product?.shop?.username ||
+    product?.shop?.userName ||
+    product?.shop?.user?.username ||
+    product?.shop?.user?.userName ||
+    product?.shop?.owner?.username ||
+    product?.shop?.owner?.userName ||
+    product?.shopHandle ||
+    product?.sellerUsername ||
+    product?.ownerUsername ||
+    product?.shopOwnerUsername ||
+    product?.seller?.username ||
+    product?.seller?.user?.username ||
+    product?.owner?.username ||
+    product?.shopUser?.username ||
+    (typeof shop === "object" ? shop.username || shop.handle : "") ||
+    ""
+  );
+}
+
+function getUsername(shop) {
+  return (
+    shop?.username ||
+    shop?.handle ||
+    shop?.userName ||
+    shop?.owner?.username ||
+    shop?.user?.username ||
+    shop?.seller?.username ||
+    ""
+  );
+}
+
+function getShopName(product) {
+  return typeof product?.shop === "object"
+    ? product.shop.name || product.shop.shopname || product.shop.shopName
+    : product?.shopName || product?.shopname || product?.shop;
+}
+
+function getShopRecords(data) {
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.shops)) return data.shops;
+  if (Array.isArray(data?.content)) return data.content;
+  if (Array.isArray(data?.data)) return data.data;
+  return data && typeof data === "object" ? [data] : [];
+}
+
 export default function Product({ accountShell = false }) {
   const { id } = useParams();
   const shopHref = accountShell ? accountHref("/shop") : "/shop";
@@ -41,6 +92,7 @@ export default function Product({ accountShell = false }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [cartMessage, setCartMessage] = useState("");
+  const [shopUsername, setShopUsername] = useState("");
 
   useEffect(() => {
     let isMounted = true;
@@ -49,10 +101,35 @@ export default function Product({ accountShell = false }) {
     Promise.all([
       apiRequest(`${API_ENDPOINTS.productDetails}/${id}`),
       fetchCategoryHierarchy(apiRequest).catch(() => []),
+      apiRequest(API_ENDPOINTS.shops).catch(() => []),
     ])
-      .then(([nextProduct, nextCategories]) => {
+      .then(([nextProduct, nextCategories, shopsData]) => {
         if (!isMounted) return;
-        setProduct(nextProduct?.product || nextProduct);
+        const nextProductValue = nextProduct?.product || nextProduct;
+        const shopName = getShopName(nextProductValue);
+        const shops = getShopRecords(shopsData);
+        const productShop = nextProductValue?.shop;
+        const productShopId =
+          nextProductValue?.shopId ||
+          nextProductValue?.shopID ||
+          (typeof productShop === "object" ? productShop.id : "");
+        const matchingShop = shops.find(
+          (shop) =>
+            (productShopId && String(shop.id) === String(productShopId)) ||
+            (shopName &&
+              [shop.shopname, shop.shopName, shop.name]
+              .filter(Boolean)
+              .some(
+                (name) =>
+                  String(name).toLowerCase() === String(shopName).toLowerCase(),
+              )),
+        );
+        setProduct(nextProductValue);
+        setShopUsername(
+          getShopUsername(nextProductValue) ||
+            getUsername(matchingShop) ||
+            "",
+        );
         setCategories(nextCategories);
         setQuantity(1);
         setCartMessage("");
@@ -81,6 +158,7 @@ export default function Product({ accountShell = false }) {
   }
 
   const productImages = getProductImages(product);
+  const shopName = getShopName(product);
   const hasDiscount = product.discountPrice != null && Number(product.discountPrice) < Number(product.price);
   const stockQuantity = Number(product.stockQuantity || 0);
   const categoryPath = formatCategoryPath(product, categories);
@@ -150,7 +228,17 @@ export default function Product({ accountShell = false }) {
           <section className="pd-copy" aria-labelledby="product-title">
             <div className="pd-topline"><span className="commerce-eyebrow">A little discovery. A new favorite.</span><span className={`pd-stock ${stockQuantity > 0 ? "" : "unavailable"}`}><span />{stockQuantity > 0 ? "In stock" : "Out of stock"}</span></div>
             <h1 id="product-title">{product.name}</h1>
-            {product.shop && <p className="pd-seller-byline">From <strong>{product.shop}</strong></p>}
+            {shopName && <p className="pd-seller-byline">From{" "}
+              <Link
+                href={`/shops/${encodeURIComponent(shopUsername || "unknown")}`}
+                aria-disabled={!shopUsername}
+                onClick={(event) => {
+                  if (!shopUsername) event.preventDefault();
+                }}
+              >
+                <strong>{shopName}</strong>
+              </Link>
+            </p>}
             <a className="pd-rating" href="#product-reviews"><span className="pd-stars" aria-hidden="true">★</span><strong>{product.rating ?? "New"}</strong><span className="pd-rating-divider" /><span>{reviewCount} {Number(reviewCount) === 1 ? "review" : "reviews"}</span></a>
 
             <div className="pd-price-block"><div className="pd-price">{formatPrice(hasDiscount ? product.discountPrice : product.price)}{hasDiscount && <del>{formatPrice(product.price)}</del>}</div>{hasDiscount && <p>You save {formatPrice(Number(product.price) - Number(product.discountPrice))}</p>}</div>
@@ -166,7 +254,7 @@ export default function Product({ accountShell = false }) {
               <Link href="/cart" className="pd-cart-link">View your cart <Icon name="arrow" width="14" height="14" /></Link>
             </div>
 
-            {product.shop && <div className="pd-shop-card"><span className="pd-shop-icon"><Icon name="shop" width="24" height="24" /></span><div><span>Meet the shop</span><strong>{product.shop}</strong></div><span className="pd-community-label">SocialCart community</span></div>}
+            {shopName && <div className="pd-shop-card"><span className="pd-shop-icon"><Icon name="shop" width="24" height="24" /></span><div><span>Meet the shop</span><Link href={`/shops/${encodeURIComponent(shopUsername || "unknown")}`} aria-disabled={!shopUsername} onClick={(event) => { if (!shopUsername) event.preventDefault(); }}><strong>{shopName}</strong></Link></div><span className="pd-community-label">SocialCart community</span></div>}
             <div className="pd-product-note"><Icon name="check" width="16" height="16" /><span>Discover products. Connect with shops. Find your favorites.</span></div>
           </section>
         </div>

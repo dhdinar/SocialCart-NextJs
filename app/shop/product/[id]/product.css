@@ -27,6 +27,8 @@
 .pd-copy h1 { margin: 0; color: var(--theme-dark); font-family: Georgia, serif; font-size: clamp(32px, 3.7vw, 48px); font-weight: 500; line-height: 1.15; letter-spacing: -.035em; overflow-wrap: anywhere; }
 .pd-seller-byline { margin: 14px 0 0; color: var(--theme-muted); font-size: 13px; }
 .pd-seller-byline strong { color: var(--theme-foreground); font-weight: 600; }
+.pd-seller-byline a, .pd-shop-card a { color: inherit; text-decoration: none; }
+.pd-seller-byline a:hover strong, .pd-shop-card a:hover strong { color: var(--theme-accent-hover); text-decoration: underline; text-underline-offset: 3px; }
 .pd-rating { display: inline-flex; align-items: center; gap: 9px; margin-top: 18px; color: var(--theme-muted); font-size: 12px; text-decoration: none; }
 .pd-rating strong { color: var(--theme-foreground); }
 .pd-stars { color: #bd8a38; }

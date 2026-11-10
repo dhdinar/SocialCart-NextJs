@@ -15,6 +15,8 @@ import CategoryHierarchyPicker from "../components/categories/CategoryHierarchyP
 import "../commerce.css";
 import "./shop.css";
 
+const CATEGORY_PAGE_SIZE = 12;
+
 function ProductCard({ product, accountShell = false }) {
   const image = getProductImages(product)[0];
   return (
@@ -22,18 +24,21 @@ function ProductCard({ product, accountShell = false }) {
       <Link
         href={`/shop/product/${product.id}${accountShell ? "?accountShell=true" : ""}`}
       >
-        {image ? (
-          <img
-            className="product-card-image"
-            src={image}
-            alt={product.name}
-            loading="lazy"
-          />
-        ) : (
-          <div className="product-card-image shop-image-placeholder">
-            No image available
-          </div>
-        )}
+        <div className="product-card-media">
+          {image ? (
+            <img
+              className="product-card-image"
+              src={image}
+              alt={product.name}
+              loading="lazy"
+            />
+          ) : (
+            <div className="product-card-image shop-image-placeholder">
+              No image available
+            </div>
+          )}
+          <span className="product-card-view">View Product ↗</span>
+        </div>
         <div className="product-card-content">
           <div className="product-card-topline">
             <span className="product-shop">{product.shop}</span>
@@ -66,6 +71,8 @@ export default function Shop({ fullCategoryId = "", accountShell = false }) {
   const [categories, setCategories] = useState([]);
   const [categoryId, setCategoryId] = useState(fullCategoryId);
   const [sort, setSort] = useState("featured");
+  const [visibleProductCount, setVisibleProductCount] =
+    useState(CATEGORY_PAGE_SIZE);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const isFullPage = Boolean(fullCategoryId);
@@ -129,6 +136,8 @@ export default function Shop({ fullCategoryId = "", accountShell = false }) {
       return Number(right.rating || 0) - Number(left.rating || 0);
     return 0;
   });
+  const visibleProducts = sortedProducts.slice(0, visibleProductCount);
+  const hasMoreProducts = visibleProductCount < sortedProducts.length;
   const selectedCategory = categories.find(
     (category) => String(category.id) === categoryId,
   );
@@ -162,7 +171,10 @@ export default function Shop({ fullCategoryId = "", accountShell = false }) {
             Sort
             <select
               value={sort}
-              onChange={(event) => setSort(event.target.value)}
+              onChange={(event) => {
+                setSort(event.target.value);
+                setVisibleProductCount(CATEGORY_PAGE_SIZE);
+              }}
             >
               <option value="featured">Featured</option>
               <option value="rating">Top rated</option>
@@ -212,7 +224,7 @@ export default function Shop({ fullCategoryId = "", accountShell = false }) {
               {sortedProducts.length === 1 ? "product" : "products"}
             </div>
             <div className="product-grid">
-              {sortedProducts.map((product) => (
+              {visibleProducts.map((product) => (
                 <ProductCard
                   product={product}
                   accountShell={accountShell}
@@ -220,6 +232,21 @@ export default function Shop({ fullCategoryId = "", accountShell = false }) {
                 />
               ))}
             </div>
+            {hasMoreProducts && (
+              <div className="shop-show-all-row">
+                <button
+                  className="shop-show-all"
+                  type="button"
+                  onClick={() =>
+                    setVisibleProductCount(
+                      (count) => count + CATEGORY_PAGE_SIZE,
+                    )
+                  }
+                >
+                  Show more <span aria-hidden="true">↓</span>
+                </button>
+              </div>
+            )}
           </section>
         ) : (
           <div className="shop-category-sections">

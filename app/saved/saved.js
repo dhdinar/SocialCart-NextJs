@@ -30,6 +30,10 @@ export default function Saved({ accountShell = false }) {
           </div>
           <p>Products and posts you want to come back to.</p>
         </div>
+        <div className="social-tabs" style={{ marginBottom: "20px" }}>
+          <Link href="/saved" className="social-tab active">Products</Link>
+          <Link href="/social/my-posts" className="social-tab">My posts</Link>
+        </div>
         <div className="product-grid">
           {products.map((product) => (
             <article className="product-card" key={product.id}>
