@@ -79,7 +79,7 @@ export default function Shop({ fullCategoryId = "", accountShell = false }) {
   const suffix = accountShell ? "?accountShell=true" : "";
   const shopHref = `/shop${suffix}`;
   const categoryHref = (id) =>
-    `/shop/category/${encodeURIComponent(id)}${suffix}`;
+    `/shop?categoryId=${encodeURIComponent(id)}${accountShell ? "&accountShell=true" : ""}`;
 
   useEffect(() => {
     let mounted = true;

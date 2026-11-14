@@ -147,7 +147,7 @@ export default function Navbar() {
           <Link href="/" className={pathname === "/" ? "active" : ""}>Discover</Link>
         </li>
         <li>
-          <Link href="/shop" className={pathname === "/shop" ? "active" : ""}>Shop</Link>
+          <Link href="/eHome" className={pathname.startsWith("/eHome") ? "active" : ""}>Shop</Link>
         </li>
         <li>
           <Link href="/following" className={pathname === "/following" ? "active" : ""}>Following</Link>
