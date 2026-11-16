@@ -7,6 +7,7 @@ export const API_ENDPOINTS = {
   user: "/api/user",
   shops: "/api/shops",
   products: "/api/product",
+  storefrontHome: "/api/storefront/home",
   productDetails: "/shop",
   feed: "/api/feed",
   posts: "/api/posts",

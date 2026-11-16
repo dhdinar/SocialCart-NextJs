@@ -6,6 +6,10 @@ const nextConfig = {
   async rewrites() {
     return [
       {
+        source: "/ehome",
+        destination: "/eHome",
+      },
+      {
         source: "/shopAuth",
         destination: "/authentication/shopAuth",
       },

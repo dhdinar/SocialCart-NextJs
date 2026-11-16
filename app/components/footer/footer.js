@@ -19,7 +19,7 @@ export default function Footer() {
           <span className="footer-sep">|</span>
           <Link href="/search">Search</Link>
           <span className="footer-sep">|</span>
-          <Link href="/authentication/register">Open a Shop</Link>
+          <Link href="/authentication/shopregister">Open a Shop</Link>
           <span className="footer-sep">|</span>
           <Link href="/seller">Seller Central</Link>
           <span className="footer-sep">|</span>
