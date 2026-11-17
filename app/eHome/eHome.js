@@ -26,9 +26,9 @@ const normalize = (value) =>
 const asArray = (...values) => values.find(Array.isArray) || [];
 const internalHref = (href, fallback = "/shop") =>
   typeof href === "string" &&
-  href.startsWith("/") &&
-  !href.startsWith("//") &&
-  !href.includes("\\")
+    href.startsWith("/") &&
+    !href.startsWith("//") &&
+    !href.includes("\\")
     ? href
     : fallback;
 const categoryHref = (id) => `/shop?categoryId=${encodeURIComponent(id)}`;
@@ -39,10 +39,10 @@ const sellerName = (shop) =>
 const sellerUsername = (shop) =>
   String(
     shop?.username ||
-      shop?.shopUsername ||
-      shop?.handle ||
-      shop?.owner?.username ||
-      "",
+    shop?.shopUsername ||
+    shop?.handle ||
+    shop?.owner?.username ||
+    "",
   ).replace(/^@/, "");
 const productShop = (product) =>
   typeof product.shop === "object"
@@ -72,11 +72,11 @@ const newestFirst = (a, b) => {
 };
 
 const DEFAULT_HERO = {
-  eyebrow: "DISCOVER SOMETHING DIFFERENT",
+
   title: "Discover products\nyou’ll love.",
   description:
-    "Everyday essentials. Unexpected favorites.\nDiscover great finds from shops across SocialCart.",
-  imageUrl: `${ASSETS}hero-marketplace-dinar.webp`,
+    "Discover great finds from shops across SocialCart.\n\n",
+  imageUrl: `${ASSETS}dinar-v2-up.webp`,
   imageAlt: "A man in white loungewear seated in a sculptural orange chair",
   primaryAction: { label: "Shop now", href: "/shop" },
   secondaryAction: { label: "Explore collections", href: "/shop" },
@@ -614,13 +614,13 @@ export default function EHome() {
             ]);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     apiRequest(API_ENDPOINTS.shops, { signal })
       .then((data) => {
         if (!controller.signal.aborted)
           setShops(asArray(data, data?.shops, data?.content, data?.data));
       })
-      .catch(() => {});
+      .catch(() => { });
     // This new merchandising endpoint is optional until the backend is implemented.
     apiRequest(API_ENDPOINTS.storefrontHome, { signal })
       .then((data) => {
@@ -632,7 +632,7 @@ export default function EHome() {
         )
           setHomepage(data);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => controller.abort();
   }, [version]);
 
@@ -667,7 +667,7 @@ export default function EHome() {
             record.key === key ||
             (sellerUsername(shop) &&
               normalize(sellerUsername(record)) ===
-                normalize(sellerUsername(shop))),
+              normalize(sellerUsername(shop))),
         )
       )
         records.push({ ...shop, name, key, products: [] });
@@ -744,7 +744,7 @@ export default function EHome() {
       return {
         ...category,
         imageUrl: typeof image === "string" && image ? image : fallback,
-        portrait:  "",
+        portrait: "",
         count: category.productCount ?? (matches.length || null),
       };
     });
@@ -810,12 +810,12 @@ export default function EHome() {
   const saleProducts = products.filter(isSale);
   const maxDiscount = saleProducts.length
     ? Math.round(
-        Math.max(
-          ...saleProducts.map(
-            (product) => (1 - priceOf(product) / Number(product.price)) * 100,
-          ),
+      Math.max(
+        ...saleProducts.map(
+          (product) => (1 - priceOf(product) / Number(product.price)) * 100,
         ),
-      )
+      ),
+    )
     : 0;
   const defaultPromotions = [
     {
@@ -853,14 +853,14 @@ export default function EHome() {
   const brands = asArray(homepage.brands).length
     ? homepage.brands.slice(0, 6)
     : vendors
-        .slice(0, 6)
-        .map((shop) => ({
-          name: shop.name,
-          href: sellerUsername(shop)
-            ? `/shops/${encodeURIComponent(sellerUsername(shop))}`
-            : "",
-          key: shop.key,
-        }));
+      .slice(0, 6)
+      .map((shop) => ({
+        name: shop.name,
+        href: sellerUsername(shop)
+          ? `/shops/${encodeURIComponent(sellerUsername(shop))}`
+          : "",
+        key: shop.key,
+      }));
   const productCategories = [
     ...new Map(
       products
@@ -878,9 +878,9 @@ export default function EHome() {
   );
   const heroProducts = asArray(homepage.heroProductIds).length
     ? homepage.heroProductIds
-        .map((id) => byId.get(String(id)))
-        .filter(Boolean)
-        .slice(0, 4)
+      .map((id) => byId.get(String(id)))
+      .filter(Boolean)
+      .slice(0, 4)
     : [...products].sort(newestFirst).slice(0, 4);
   const bestSellers = asArray(homepage.bestSellerProductIds)
     .map((id) => byId.get(String(id)))
@@ -889,8 +889,8 @@ export default function EHome() {
   const featuredProducts = bestSellers.length
     ? bestSellers
     : [...products]
-        .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
-        .slice(0, 3);
+      .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
+      .slice(0, 3);
   const activeVendor = vendors.find((shop) => shop.key === selectedShop);
   const clearFilters = () => {
     setSelection("trending");
@@ -962,8 +962,8 @@ export default function EHome() {
       saveCart(
         existing
           ? cart.map((entry) =>
-              String(entry.id) === String(product.id) ? item : entry,
-            )
+            String(entry.id) === String(product.id) ? item : entry,
+          )
           : [...cart, item],
       );
       setNotice({

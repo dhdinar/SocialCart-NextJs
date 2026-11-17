@@ -10,7 +10,7 @@ import {
   fetchCategoryHierarchy,
   findCategoryPath,
   getErrorMessage,
-  getProductImages,
+  getProductImages,  
   getProducts,
 } from "../lib/catalog";
 import CategoryHierarchyPicker from "../components/categories/CategoryHierarchyPicker";
