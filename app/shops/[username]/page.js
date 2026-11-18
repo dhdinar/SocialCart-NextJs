@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { API_ENDPOINTS, apiRequest, getToken } from "../../lib/api";
 import PostCard from "../../social/PostCard";
+import { ProductCard } from "../../shop/shop";
 import "../../social/social.css";
 import "./shop-profile.css";
 
@@ -446,58 +447,20 @@ export default function ShopProfile() {
 
           ) : (
 
-            <div className="shop-product-grid">
-
-              {filteredProducts.map((product) => (
-
-                <Link
-                  key={product.id}
-                  href={`/shop/product/${product.id}`}
-                  className="shop-product-card"
-                >
-
-                  {/* Product Image */}
-                  <div className="shop-product-image">
-
-                    {product.imageUrl ? (
-                      <img
-                        src={product.imageUrl}
-                        alt={product.name}
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="shop-no-image">
-                        No Image
-                      </div>
-                    )}
-
-                    <span className="shop-view-product">
-                      View Product ↗
-                    </span>
-
-                  </div>
-
-                  {/* Product Details */}
-                  <div className="shop-product-details">
-
-                    <span className="shop-category">
-                      {product.category || "Product"}
-                    </span>
-
-                    <h3>
-                      {product.name}
-                    </h3>
-
-                    <strong>
-                      {formatPrice(product.price)}
-                    </strong>
-
-                  </div>
-
-                </Link>
-
-              ))}
-
+            <div className="shop-browse-page shop-profile-product-cards">
+              <div className="shop-product-grid">
+                {filteredProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={{
+                      ...product,
+                      image: product.image || product.imageUrl,
+                      shop: product.shop || shop.shopname,
+                    }}
+                    formatPrice={formatPrice}
+                  />
+                ))}
+              </div>
             </div>
 
           )}

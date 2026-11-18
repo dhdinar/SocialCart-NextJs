@@ -81,7 +81,7 @@ export default function Home() {
         <section className="feed-column">
           <div className="feed-intro">
             <div><p className="eyebrow">SocialCart community</p><h1>Find things to buy</h1></div>
-            <Link href="/social/create" className="create-button">+ Create post</Link>
+            <Link href="/post/create" className="create-button">+ Create post</Link>
           </div>
           {error && <p className="intro-copy" role="status">{error}</p>}
           <div className="feed-heading">
@@ -91,7 +91,7 @@ export default function Home() {
             </div>
           </div>
           <div className="post-list">
-            {loading ? [1, 2].map((item) => <div className="post-card" key={item} aria-label="Loading post"><div className="post-header"><span className="avatar" /><div><strong>Loading post…</strong><span>Finding community updates</span></div></div><div className="post-image" /></div>) : visiblePosts.length ? visiblePosts.map((post) => <PostCard key={post.id} post={post} currentUser={currentUser} onChange={updatePost} onDelete={deletePost} />) : <div className="empty-state"><h2>No posts yet</h2><p>Follow shops and people to see their latest finds here.</p><Link href="/social/create" className="commerce-button">Create the first post</Link></div>}
+            {loading ? [1, 2].map((item) => <div className="post-card" key={item} aria-label="Loading post"><div className="post-header"><span className="avatar" /><div><strong>Loading post…</strong><span>Finding community updates</span></div></div><div className="post-image" /></div>) : visiblePosts.length ? visiblePosts.map((post) => <PostCard key={post.id} post={post} currentUser={currentUser} onChange={updatePost} onDelete={deletePost} />) : <div className="empty-state"><h2>No posts yet</h2><p>Follow shops and people to see their latest finds here.</p><Link href="/post/create" className="commerce-button">Create the first post</Link></div>}
           </div>
         </section>
         <aside className="home-sidebar">

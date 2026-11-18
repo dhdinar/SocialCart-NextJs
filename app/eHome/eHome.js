@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { API_ENDPOINTS, apiRequest } from "../lib/api";
 import {
-  getCategories,
+  fetchCategoryHierarchy,
+  getCategoryParentId,
   getProductImage,
   getProducts,
   getShopImage,
 } from "../lib/catalog";
 import { getStoredCart, saveCart } from "../shopData";
+import { buildSubcategoryCollections } from "./categoryCollections";
 import "./eHome.css";
 
 const ASSETS = "/images/ehome/";
@@ -584,35 +586,9 @@ export default function EHome() {
         if (!controller.signal.aborted) setState("error");
       });
 
-    apiRequest(API_ENDPOINTS.categories, { signal })
-      .then(async (data) => {
-        if (controller.signal.aborted) return;
-        const roots = getCategories(data);
-        setCategories(roots);
-        // Load one level in parallel; deeper product categories come from the catalog.
-        if (
-          roots.length > 0 &&
-          roots.length <= 2 &&
-          roots.every((item) => item.parentId == null)
-        ) {
-          const results = await Promise.allSettled(
-            roots.map((root) =>
-              apiRequest(
-                `/api/categories/${encodeURIComponent(root.id)}/subcategories`,
-                { signal },
-              ),
-            ),
-          );
-          if (!controller.signal.aborted)
-            setCategories([
-              ...roots,
-              ...results.flatMap((result) =>
-                result.status === "fulfilled"
-                  ? getCategories(result.value)
-                  : [],
-              ),
-            ]);
-        }
+    fetchCategoryHierarchy((endpoint) => apiRequest(endpoint, { signal }))
+      .then((data) => {
+        if (!controller.signal.aborted) setCategories(data);
       })
       .catch(() => { });
     apiRequest(API_ENDPOINTS.shops, { signal })
@@ -705,7 +681,18 @@ export default function EHome() {
   const collections = useMemo(() => {
     const items = new Map();
     const curated = asArray(homepage.categories);
-    (curated.length ? curated : categories).forEach((category) => {
+    const rootIds = new Set(
+      categories
+        .filter((category) => !getCategoryParentId(category))
+        .map((category) => String(category.id)),
+    );
+    // Keep the existing overview cards at their original two levels.
+    const overview = categories.filter(
+      (category) =>
+        !getCategoryParentId(category) ||
+        rootIds.has(getCategoryParentId(category)),
+    );
+    (curated.length ? curated : overview).forEach((category) => {
       if (
         category.id != null &&
         category.name &&
@@ -749,6 +736,11 @@ export default function EHome() {
       };
     });
   }, [products, categories, homepage.categories]);
+
+  const subcategoryCollections = useMemo(
+    () => buildSubcategoryCollections(categories, products),
+    [categories, products],
+  );
 
   const filteredProducts = useMemo(() => {
     let items = [...products];
@@ -1087,7 +1079,8 @@ export default function EHome() {
           ))}
         </div>
 
-        <section
+        
+        {/* <section
           className="eh-categories"
           id="eh-categories"
           aria-labelledby="eh-category-title"
@@ -1143,7 +1136,79 @@ export default function EHome() {
               Explore all collections <Icon />
             </Link>
           )}
-        </section>
+        </section> */}
+
+        
+
+        {subcategoryCollections.length > 0 && (
+          <section
+            className="eh-subcategory-section"
+            id="eh-subcategories"
+            aria-labelledby="eh-subcategory-title"
+          >
+            <div className="eh-section-heading">
+              <h2 id="eh-subcategory-title">More ways to find your style</h2>
+              <Link className="eh-view-all" href="/shop">
+                Explore all <Icon size={15} />
+              </Link>
+            </div>
+            <div className="eh-subcategory-collections">
+              {subcategoryCollections.map((group) => (
+                <article className="eh-subcategory-card" key={group.id}>
+                  <div className="eh-subcategory-heading">
+                    <div>
+                      <span>{group.rootName}</span>
+                      <h3>
+                        <Link href={categoryHref(group.id)}>{group.name}</Link>
+                      </h3>
+                    </div>
+                    <Link
+                      className="eh-subcategory-visit"
+                      href={categoryHref(group.id)}
+                      aria-label={`Shop all ${group.name}`}
+                    >
+                      <Icon size={20} />
+                    </Link>
+                  </div>
+                  <div className="eh-subcategory-grid">
+                    {group.categories.map((category) => (
+                      <Link
+                        className="eh-subcategory-tile"
+                        href={categoryHref(category.id)}
+                        key={category.id}
+                        aria-label={`Shop ${group.name} ${category.name}`}
+                      >
+                        <span className="eh-subcategory-photo">
+                          <StoreImage
+                            src={category.imageUrl}
+                            alt=""
+                            sizes="(max-width: 600px) 42vw, (max-width: 1000px) 21vw, 14vw"
+                          />
+                        </span>
+                        <span className="eh-subcategory-label">{category.name}</span>
+                      </Link>
+                    ))}
+                    {group.categories.length % 2 !== 0 && (
+                      <Link
+                        className="eh-subcategory-all"
+                        href={categoryHref(group.id)}
+                      >
+                        <span className="eh-subcategory-all-art">
+                          <span>The whole collection</span>
+                          <strong>
+                            Find your<br />next favorite.
+                          </strong>
+                          <Icon size={25} />
+                        </span>
+                        <span className="eh-subcategory-label">Shop all {group.name}</span>
+                      </Link>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section
           className="eh-products-section"
