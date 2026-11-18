@@ -5,17 +5,20 @@ import { useEffect, useState } from "react";
 import { API_ENDPOINTS, apiRequest } from "../lib/api";
 import { getErrorMessage, getProducts } from "../lib/catalog";
 import { ItemImage } from "../orders/orderUi";
+import { FOLLOW_CHANGE_EVENT, getShopFollowersCount } from "../lib/shopFollows";
 import "../commerce.css";
 
 const fallback = {
   sales: 1248,
   orders: 32,
-  followers: 486,
   message: "Your community is responding well to the ceramic set.",
 };
 
 export default function Seller() {
   const [dashboard, setDashboard] = useState(fallback);
+  const [followers, setFollowers] = useState(null);
+  const [followersError, setFollowersError] = useState("");
+  const [followersAttempt, setFollowersAttempt] = useState(0);
   const [products, setProducts] = useState([]);
   const [productsError, setProductsError] = useState("");
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
@@ -31,6 +34,25 @@ export default function Seller() {
       .catch((cause) => setProductsError(getErrorMessage(cause, "Could not load your products.")))
       .finally(() => setIsLoadingProducts(false));
   }, []);
+  useEffect(() => {
+    let active = true;
+    let requestId = 0;
+    const load = async () => {
+      const id = ++requestId;
+      try {
+        const data = await apiRequest(API_ENDPOINTS.shops);
+        const shop = data.shop || data;
+        if (!shop.username) throw new Error("Your shop username is unavailable.");
+        const result = await getShopFollowersCount(shop.username);
+        if (active && id === requestId) { setFollowers(result.followersCount); setFollowersError(""); }
+      } catch (error) {
+        if (active && id === requestId) { setFollowers(null); setFollowersError(error.message); }
+      }
+    };
+    void load();
+    window.addEventListener(FOLLOW_CHANGE_EVENT, load);
+    return () => { active = false; window.removeEventListener(FOLLOW_CHANGE_EVENT, load); };
+  }, [followersAttempt]);
   const deleteProduct = async (product) => {
     if (!window.confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
     try {
@@ -63,7 +85,8 @@ export default function Seller() {
           </div>
           <div className="stat-card">
             <span>Followers</span>
-            <strong>{dashboard.followers}</strong>
+            <strong>{followers ?? "—"}</strong>
+            {followersError && <p className="form-error" role="alert">{followersError} <button type="button" onClick={() => setFollowersAttempt((value) => value + 1)}>Retry</button></p>}
           </div>
         </div>
         <div className="dashboard-card" style={{ marginTop: 22 }}>

@@ -4,9 +4,12 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { API_ENDPOINTS, apiRequest, getToken } from "../../lib/api";
-import PostCard from "../../social/PostCard";
+import { apiRequest } from "../../lib/api";
+import useShopFollow from "../../lib/useShopFollow";
+import ShopFollowers from "./ShopFollowers";
+import ShopPosts from "./ShopPosts";
 import { ProductCard } from "../../shop/shop";
+import "../../page.css";
 import "../../social/social.css";
 import "./shop-profile.css";
 
@@ -25,12 +28,8 @@ export default function ShopProfile() {
   const [totalPages, setTotalPages] = useState(0);
   const [sort, setSort] = useState("newest");
   const [search, setSearch] = useState("");
-  const [isFollowing, setIsFollowing] = useState(false);
-  const [followLoading, setFollowLoading] = useState(false);
-  const [followError, setFollowError] = useState("");
+  const follow = useShopFollow(username, { publicCount: true });
   const [activeTab, setActiveTab] = useState("products");
-  const [posts, setPosts] = useState([]);
-  const [postsLoading, setPostsLoading] = useState(false);
 
   // Fetch Shop Profile
   useEffect(() => {
@@ -50,9 +49,6 @@ export default function ShopProfile() {
 
         if (active) {
           setShop(data);
-          setIsFollowing(Boolean(
-            data.isFollowing ?? data.following ?? data.followedByCurrentUser,
-          ));
         }
       } catch (err) {
         if (active) {
@@ -71,38 +67,6 @@ export default function ShopProfile() {
       active = false;
     };
   }, [username]);
-
-  const isAuthenticated = Boolean(getToken());
-
-  useEffect(() => {
-    if (!isAuthenticated || !username) return;
-
-    let active = true;
-    apiRequest(API_ENDPOINTS.following)
-      .then((data) => {
-        if (!active) return;
-        const followedShops = Array.isArray(data)
-          ? data
-          : data.people || data.following || data.shops || [];
-        const followed = followedShops.some((item) =>
-          [item.username, item.handle, item.shopname, item.name, item.id]
-            .filter(Boolean)
-            .some((value) =>
-              String(value).replace(/^@/, "").toLowerCase() === username.toLowerCase(),
-            ),
-        );
-        setIsFollowing((current) => current || followed);
-      })
-      .catch((err) => {
-        if (active && err.status !== 401) {
-          setFollowError(err.message || "Could not load follow status.");
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [isAuthenticated, username]);
 
   // Fetch Shop Products
   useEffect(() => {
@@ -149,43 +113,6 @@ export default function ShopProfile() {
       active = false;
     };
   }, [username, page, sort]);
-
-  useEffect(() => {
-    if (!username || activeTab !== "posts") return undefined;
-    let active = true;
-    setPostsLoading(true);
-    apiRequest(`/api/shops/${encodeURIComponent(username)}/posts`)
-      .then((data) => {
-        if (active) setPosts(Array.isArray(data) ? data : data.posts || []);
-      })
-      .catch(() => {
-        if (active) setPosts([]);
-      })
-      .finally(() => active && setPostsLoading(false));
-    return () => { active = false; };
-  }, [username, activeTab]);
-
-  const handleFollow = async () => {
-    if (followLoading) return;
-    if (!isAuthenticated) {
-      setFollowError("Please log in to follow this shop.");
-      return;
-    }
-
-    setFollowLoading(true);
-    setFollowError("");
-    try {
-      const shopId = shop.id || shop.username || username;
-      await apiRequest(API_ENDPOINTS.followShop(shopId), {
-        method: isFollowing ? "DELETE" : "POST",
-      });
-      setIsFollowing((current) => !current);
-    } catch (err) {
-      setFollowError(err.message || "Could not update follow status.");
-    } finally {
-      setFollowLoading(false);
-    }
-  };
 
   // Search Products On Current Page
   const filteredProducts = useMemo(() => {
@@ -284,12 +211,13 @@ export default function ShopProfile() {
                 <button
                   type="button"
                   className={`shop-follow-btn ${
-                    isFollowing ? "shop-outline-btn" : "shop-primary-btn"
+                    follow.following ? "shop-outline-btn" : "shop-primary-btn"
                   }`}
-                  onClick={handleFollow}
-                  disabled={followLoading}
+                  onClick={follow.toggle}
+                  aria-pressed={follow.following}
+                  disabled={follow.busy}
                 >
-                  {followLoading ? "Updating..." : isFollowing ? "Following" : "Follow"}
+                  {follow.status === "updating" ? "Updating..." : follow.status === "error" ? "Retry" : follow.following ? "Following" : "Follow"}
                 </button>
               </div>
 
@@ -330,7 +258,7 @@ export default function ShopProfile() {
             </div>
           </div>
 
-          {followError && <p className="shop-follow-error" role="alert">{followError}</p>}
+          {follow.error && <p className="shop-follow-error" role="alert">{follow.error} {!follow.authenticated && <Link href="/authentication/login">Log in</Link>}</p>}
 
           {/* Shop Description */}
           {shop.description && (
@@ -341,6 +269,10 @@ export default function ShopProfile() {
 
           {/* Shop Statistics */}
           <div className="shop-meta">
+            <div className="shop-stat">
+              <strong>{follow.followersCount == null ? "—" : follow.followersCount.toLocaleString("en-US")}</strong>
+              <span>Followers</span>
+            </div>
 
             <div className="shop-stat">
               <strong>
@@ -370,13 +302,16 @@ export default function ShopProfile() {
         <div className="shop-tabs" role="tablist" aria-label="Shop content">
           <button type="button" className={activeTab === "products" ? "active" : ""} onClick={() => setActiveTab("products")}>Products</button>
           <button type="button" className={activeTab === "posts" ? "active" : ""} onClick={() => setActiveTab("posts")}>Posts</button>
+          <button type="button" className={activeTab === "followers" ? "active" : ""} onClick={() => setActiveTab("followers")}>Followers</button>
         </div>
 
         {/* Shop Products */}
-        {activeTab === "posts" ? (
+        {activeTab === "followers" ? (
+          <ShopFollowers key={username} username={username} />
+        ) : activeTab === "posts" ? (
           <section className="shop-products-section">
             <div className="shop-products-header"><div><span className="shop-eyebrow">FROM THE SHOP</span><h2>Shop Posts</h2><p>Stories and product discoveries from {shop.shopname}</p></div></div>
-            {postsLoading ? <div className="shop-products-loading">Loading posts...</div> : posts.length ? <div className="post-list">{posts.map((post) => <PostCard key={post.id} post={post} />)}</div> : <div className="shop-empty"><h3>No posts yet</h3><p>This shop has not shared any posts.</p></div>}
+            <ShopPosts key={username} username={username} />
           </section>
         ) : <section className="shop-products-section">
 

@@ -193,6 +193,12 @@
 .shop-products-section {
   margin-top: 52px;
 }
+
+.shop-posts-feed {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
 .shop-tabs {
   display: flex;
   gap: 24px;
@@ -380,6 +386,10 @@
   color: #b42318;
   font-size: 13px;
 }
+
+.shop-followers-list { display: grid; gap: 12px; padding: 0; list-style: none; }
+.shop-followers-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 16px; border: 1px solid var(--theme-border); border-radius: 12px; }
+.shop-followers-list span { color: var(--theme-muted); font-size: 13px; }
 
 .shop-pagination span {
   font-size: 13px;

@@ -129,7 +129,7 @@ export default function SellerDashboard({ identity }) {
   const stats = [
     { label: "Total revenue", value: formatMoney(seller.sales), resource: resources.seller, icon: "wallet", tone: "blue", href: accountHref("/seller") },
     { label: "Customer orders", value: formatCount(count), resource: resources.seller, icon: "bag", tone: "amber", href: "/seller/orders" },
-    { label: "Shop followers", value: formatCount(seller.followers), resource: resources.seller, icon: "people", tone: "green", href: accountHref("/seller") },
+    { label: "Shop followers", value: formatCount(resources.followers.data?.followersCount), resource: resources.followers, icon: "people", tone: "green", href: accountHref("/seller") },
   ];
 
   if (sessionExpired) return <SessionExpired />;

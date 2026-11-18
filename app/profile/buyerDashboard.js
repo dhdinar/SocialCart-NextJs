@@ -234,7 +234,7 @@ function CollectionCard({ resource, onRetry, following }) {
       <div className={styles.collectionBottom}>
         <span>
           {following.status === "ready"
-            ? `${following.data.length} shops followed`
+            ? `${following.data.totalElements} shops followed`
             : "Curated by you"}
         </span>
         <Link href={accountHref("/saved")} className={styles.whiteButton}>

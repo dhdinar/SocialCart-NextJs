@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { API_ENDPOINTS, apiRequest, getToken } from "../lib/api";
 import { getProductImage } from "../lib/catalog";
+import { normalizeRole } from "../lib/auth";
+import PostShopIdentity from "./PostShopIdentity";
+import useAccountSession from "../components/account/useAccountSession";
 
 function firstValue(...values) {
   return values.find((value) => value !== undefined && value !== null && value !== "");
@@ -109,15 +112,23 @@ function ProductTile({ product }) {
 }
 
 export default function PostCard({
-  post,
+  post: initialPost,
   currentUser,
   onChange,
   onDelete,
   initialCommentsOpen = false,
 }) {
+  const session = useAccountSession();
+  const [localChanges, setLocalChanges] = useState({});
+  const post = { ...initialPost, ...localChanges };
+  const [deleted, setDeleted] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draftCaption, setDraftCaption] = useState("");
+  const [postAction, setPostAction] = useState("");
+  const postActionPending = useRef(false);
+  const menuRef = useRef(null);
   const [comments, setComments] = useState(Array.isArray(post.comments) ? post.comments : []);
   const [comment, setComment] = useState("");
-  const [commentsState, setCommentsState] = useState(initialCommentsOpen ? "loading" : "idle");
   const [commentsError, setCommentsError] = useState("");
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const commentPending = useRef(false);
@@ -135,31 +146,25 @@ export default function PostCard({
   const author = firstValue(post.author, post.creator, post.user, {});
   const authorName = typeof author === "string" ? author : firstValue(author.name, author.username, "SocialCart member");
   const authorHandle = typeof author === "string" ? post.handle : firstValue(author.username, post.handle);
+  const authorRole = normalizeRole(author.role || post.authorRole);
+  const shopName = firstValue(post.shopName, post.shopname, typeof post.shop === "string" ? post.shop : firstValue(post.shop?.shopname, post.shop?.name), authorRole === "SHOP" ? authorName : undefined);
+  const shopUsername = firstValue(post.shopUsername, post.shop?.username, authorHandle);
+  const isShopPost = authorRole === "SHOP" || (!authorRole && Boolean(shopName));
+  const showShopIdentity = isShopPost && Boolean(shopName && shopUsername);
   const ownerId = firstValue(post.authorId, post.userId, author.id);
-  const isOwner = currentUser && ownerId && String(ownerId) === String(currentUser);
+  const viewerUsername = session.identity?.username;
+  const isOwner = session.status === "authenticated" && Boolean(
+    post.createdByCurrentUser === true || post.isOwner === true ||
+    (currentUser != null && ownerId != null && String(ownerId) === String(currentUser)) ||
+    (authorHandle && viewerUsername && String(authorHandle).replace(/^@/, "") === viewerUsername),
+  );
   const liked = Boolean(post.likedByCurrentUser || post.isLiked);
   const saved = Boolean(post.savedByCurrentUser || post.isSaved);
 
-  useEffect(() => {
-    if (!initialCommentsOpen || !post.id) return;
-    let active = true;
-    apiRequest(API_ENDPOINTS.postComments(post.id))
-      .then((data) => {
-        if (!active) return;
-        const loaded = Array.isArray(data) ? data : data.comments || data.content || [];
-        setComments(Array.isArray(loaded) ? loaded : []);
-        setCommentsError("");
-        setCommentsState("ready");
-      })
-      .catch((cause) => {
-        if (!active) return;
-        setCommentsError(cause.message || "Unable to load comments.");
-        setCommentsState("error");
-      });
-    return () => { active = false; };
-  }, [initialCommentsOpen, post.id]);
-
-  const updatePost = (changes) => onChange?.({ ...post, ...changes });
+  const updatePost = (changes) => {
+    setLocalChanges((current) => ({ ...current, ...changes }));
+    onChange?.({ ...post, ...changes });
+  };
   const requireAuth = () => {
     if (getToken()) return true;
     setAuthWarning("Please log in to like, comment, or save posts.");
@@ -185,7 +190,7 @@ export default function PostCard({
 
   const submitComment = async (event) => {
     event.preventDefault();
-    if (commentPending.current || commentsState === "loading" || !comment.trim() || !requireAuth()) return;
+    if (commentPending.current || !comment.trim() || !requireAuth()) return;
     commentPending.current = true;
     setCommentSubmitting(true);
     setCommentsError("");
@@ -234,12 +239,51 @@ export default function PostCard({
   };
 
   const deletePost = async () => {
+    if (!isOwner || postActionPending.current) return;
     if (!window.confirm("Delete this post?")) return;
+    postActionPending.current = true;
+    setPostAction("deleting");
     try {
       await apiRequest(API_ENDPOINTS.post(post.id), { method: "DELETE" });
+      setDeleted(true);
       onDelete?.(post.id);
     } catch (cause) {
       updatePost({ interactionError: cause.message || "Unable to delete this post." });
+    } finally {
+      postActionPending.current = false;
+      setPostAction("");
+    }
+  };
+  const editPost = () => {
+    if (menuRef.current) menuRef.current.open = false;
+    setDraftCaption(caption);
+    updatePost({ interactionError: "" });
+    setEditing(true);
+  };
+  const savePost = async (event) => {
+    event.preventDefault();
+    if (!isOwner || postActionPending.current) return;
+    if (!draftCaption.trim() && !images.length) {
+      updatePost({ interactionError: "Add a caption or keep at least one photo." });
+      return;
+    }
+    postActionPending.current = true;
+    setPostAction("saving");
+    updatePost({ interactionError: "" });
+    try {
+      const data = await apiRequest(API_ENDPOINTS.post(post.id), {
+        method: "PUT",
+        body: JSON.stringify({ caption: draftCaption.trim() }),
+      });
+      updatePost({ caption: data?.post?.caption ?? data?.caption ?? draftCaption.trim(), interactionError: "" });
+      setEditing(false);
+    } catch (cause) {
+      updatePost({ interactionError: cause.status === 405
+        ? "Post editing is not supported by the server yet. Your changes have not been saved."
+        : cause.message || "Unable to save this post. Please try again." });
+    } finally {
+      postActionPending.current = false;
+      setPostAction("");
     }
   };
   const openShare = () => {
@@ -256,21 +300,37 @@ export default function PostCard({
     }
   };
 
+  if (deleted) return null;
+
   return (
     <article className="post-card">
       <div className="post-header">
         <span className="avatar" style={{ backgroundColor: post.avatarColor || "var(--theme-accent)" }}>
           {firstValue(post.avatar, authorName.slice(0, 2).toUpperCase())}
         </span>
-        <div>
-          <strong>{authorName}</strong>
-          <span>{authorHandle ? `@${String(authorHandle).replace(/^@/, "")} · ` : ""}{firstValue(post.shopName, post.shop) ? `${post.shopName || post.shop} · ` : ""}{firstValue(post.createdAt, post.time, "Recently")}</span>
+        <div className="post-author-info">
+          {showShopIdentity ? <PostShopIdentity key={shopUsername} name={shopName} username={shopUsername} /> : <strong>{authorName}</strong>}
+          <span>{authorHandle ? `@${String(authorHandle).replace(/^@/, "")} · ` : ""}{!showShopIdentity && shopName ? `${shopName} · ` : ""}{firstValue(post.createdAt, post.time, "Recently")}</span>
         </div>
-        {isOwner && <div className="post-menu"><Link href={`/post/${post.id}`}>Edit</Link><button type="button" onClick={deletePost}>Delete</button></div>}
+        {isOwner && <details className="post-menu" ref={menuRef}
+          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}
+          onKeyDown={(event) => { if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); } }}>
+          <summary className="post-menu-trigger" aria-label="Post options">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+          </summary>
+          <div className="post-menu-items">
+            <button type="button" onClick={editPost} disabled={Boolean(postAction)}>Edit post</button>
+            <button type="button" className="post-menu-delete" onClick={deletePost} disabled={Boolean(postAction)}>{postAction === "deleting" ? "Deleting…" : "Delete post"}</button>
+          </div>
+        </details>}
       </div>
       {(images.length > 0 || products.length > 0) && <div className="post-gallery single"><PostMedia images={images} alt={caption || "Post image"} postId={post.id} products={products} className="post-gallery-media" /></div>}
       <div className="post-content">
-        {caption && <div className={`post-caption-wrap ${expanded ? "expanded" : ""}`}><p className="post-caption">{caption}</p>{caption.split(/\s+/).length > 20 && <button className="post-caption-more" type="button" onClick={() => setExpanded((value) => !value)}>{expanded ? "See less" : "See more"}</button>}</div>}
+        {editing ? <form className="post-edit-form" onSubmit={savePost} aria-label="Edit post">
+          <label htmlFor={`edit-caption-${post.id}`}>Edit caption</label>
+          <textarea id={`edit-caption-${post.id}`} value={draftCaption} onChange={(event) => setDraftCaption(event.target.value)} maxLength={2000} rows={4} autoFocus disabled={Boolean(postAction)} />
+          <div className="post-edit-actions"><button type="button" onClick={() => setEditing(false)} disabled={Boolean(postAction)}>Cancel</button><button type="submit" disabled={Boolean(postAction) || draftCaption.trim() === caption}>{postAction === "saving" ? "Saving…" : "Save changes"}</button></div>
+        </form> : caption && <div className={`post-caption-wrap ${expanded ? "expanded" : ""}`}><p className="post-caption">{caption}</p>{caption.split(/\s+/).length > 20 && <button className="post-caption-more" type="button" onClick={() => setExpanded((value) => !value)}>{expanded ? "See less" : "See more"}</button>}</div>}
         <div className="post-actions">
           <button type="button" aria-label="Like post" className={`post-action-button ${liked ? "active" : ""}`} onClick={() => toggle(API_ENDPOINTS.postLike, "likedByCurrentUser")}><Icon name="like" /><span>{post.likeCount ?? post.likes ?? 0}</span></button>
           <Link href={`/post/${encodeURIComponent(post.id)}#comments`} aria-label="View comments" className="post-action-button"><Icon name="comment" /><span>{post.commentCount ?? post.commentsCount ?? comments.length}</span></Link>
@@ -281,8 +341,7 @@ export default function PostCard({
         {post.interactionError && <p className="form-error" role="alert">{post.interactionError}</p>}
         {initialCommentsOpen && <section id="comments" className="post-comments" aria-label="Post comments">
           <h2 className="post-comments-heading">Comments</h2>
-          {commentsState === "loading" && <p className="post-comments-status" role="status">Loading comments…</p>}
-          {commentsState === "ready" && !comments.length && <p className="post-comments-status">No comments yet. Start the conversation.</p>}
+          {!comments.length && <p className="post-comments-status">No comments yet. Start the conversation.</p>}
           {commentsError && <p className="form-error" role="alert">{commentsError}</p>}
           {comments.slice(0, visibleComments).map((item) => <div className="post-comment-thread" key={item.id || `${item.content}-${item.createdAt}`}>
             <div className="post-comment">
@@ -296,7 +355,7 @@ export default function PostCard({
             {replyFor === item.id && <form className="post-comment-form post-reply-form" onSubmit={(event) => submitReply(event, item)}><input value={replyText} onChange={(event) => setReplyText(event.target.value)} placeholder="Write a reply…" aria-label="Reply" /><button type="submit">Reply</button></form>}
           </div>)}
           {visibleComments < comments.length && <button type="button" className="post-caption-more post-see-more-comments" onClick={() => setVisibleComments((current) => current + 10)}>See more comments</button>}
-          <form className="post-comment-form" onSubmit={submitComment}><input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add a comment…" aria-label="Comment" disabled={commentSubmitting} /><button type="submit" disabled={commentSubmitting || commentsState === "loading" || !comment.trim()}>{commentSubmitting ? "Posting…" : "Post"}</button></form>
+          <form className="post-comment-form" onSubmit={submitComment}><input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add a comment…" aria-label="Comment" disabled={commentSubmitting} /><button type="submit" disabled={commentSubmitting || !comment.trim()}>{commentSubmitting ? "Posting…" : "Post"}</button></form>
         </section>}
       </div>
       {shareOpen && <div className="share-modal-backdrop" role="presentation" onClick={() => setShareOpen(false)}><div className="share-modal" role="dialog" aria-modal="true" aria-labelledby={`share-title-${post.id}`} onClick={(event) => event.stopPropagation()}><button type="button" className="share-modal-close" onClick={() => setShareOpen(false)} aria-label="Close share dialog">×</button><h2 id={`share-title-${post.id}`}>Share this post</h2><p>Copy the current post link and share it with your community.</p><div className="share-link-field">{`${window.location.origin}/post/${post.id}`}</div><button type="button" className="create-button share-copy-button" onClick={copyPostLink}>{copied ? "Copied" : "Copy link"}</button></div></div>}

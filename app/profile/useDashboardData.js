@@ -5,6 +5,7 @@ import { API_ENDPOINTS, apiRequest } from "../lib/api";
 import { getProducts } from "../lib/catalog";
 import { getStoredCart } from "../shopData";
 import { readAccount, readList } from "./dashboardData";
+import { FOLLOW_CHANGE_EVENT, getFollowedShops, getShopFollowersCount } from "../lib/shopFollows";
 
 async function loadCart(signal) {
   try {
@@ -26,13 +27,18 @@ const resourceLoaders = {
     account: accountLoader,
     orders: async (signal) => readList(await apiRequest(API_ENDPOINTS.myOrders, { signal }), ["orders"]),
     saved: async (signal) => readList(await apiRequest(API_ENDPOINTS.saved, { signal }), ["products", "items"]),
-    following: async (signal) => readList(await apiRequest(API_ENDPOINTS.following, { signal }), ["people", "following"]),
+    following: async (signal) => getFollowedShops({ size: 1, signal }),
     cart: loadCart,
   },
   seller: {
     account: accountLoader,
     shop: async (signal) => readAccount(await apiRequest(API_ENDPOINTS.shops, { signal }), "shop"),
     seller: async (signal) => readAccount(await apiRequest(API_ENDPOINTS.sellerDashboard, { signal }), "dashboard"),
+    followers: async (signal) => {
+      const shop = readAccount(await apiRequest(API_ENDPOINTS.shops, { signal }), "shop");
+      if (!shop.username) throw new Error("Your shop username is unavailable.");
+      return getShopFollowersCount(shop.username, { signal });
+    },
     products: async (signal) => getProducts(await apiRequest(API_ENDPOINTS.products, { signal })),
   },
 };
@@ -84,6 +90,12 @@ export default function useDashboardData(mode) {
       pending.clear();
     };
   }, [refresh]);
+
+  useEffect(() => {
+    const updateFollows = () => { void reload(mode === "buyer" ? "following" : "followers"); };
+    window.addEventListener(FOLLOW_CHANGE_EVENT, updateFollows);
+    return () => window.removeEventListener(FOLLOW_CHANGE_EVENT, updateFollows);
+  }, [mode, reload]);
 
   useEffect(() => {
     if (mode !== "buyer") return;

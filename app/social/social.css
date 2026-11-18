@@ -1,3 +1,43 @@
+.post-shop-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.post-shop-link {
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.post-shop-link:hover,
+.post-shop-link:focus-visible {
+  text-decoration: underline;
+}
+.post-shop-follow {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--theme-accent-hover);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.post-shop-follow:hover:not(:disabled),
+.post-shop-follow:focus-visible {
+  text-decoration: underline;
+}
+.post-shop-follow[aria-pressed="true"] {
+  color: var(--theme-dark);
+}
+.post-shop-follow:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.post-header .post-shop-follow-error {
+  color: var(--theme-danger, #b42318);
+  line-height: 1.5;
+}
 .social-product-card {
   display: block;
   min-width: 0;
@@ -466,17 +506,107 @@
   cursor: default;
   opacity: .5;
 }
+.post-header .post-author-info {
+  flex: 1;
+  min-width: 0;
+}
 .post-menu {
-  display: flex;
-  gap: 8px;
+  position: relative;
+  flex: 0 0 auto;
+  align-self: flex-start;
   margin-left: auto;
 }
-.post-menu button {
-  padding: 0;
+.post-menu-trigger {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--theme-dark);
+  list-style: none;
+  cursor: pointer;
+}
+.post-menu-trigger::-webkit-details-marker {
+  display: none;
+}
+.post-menu-trigger:hover,
+.post-menu[open] .post-menu-trigger {
+  background: var(--theme-surface-muted);
+}
+.post-card:has(.post-menu[open]) {
+  position: relative;
+  z-index: 3;
+  overflow: visible;
+}
+.post-header .post-menu-items {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 5px);
+  right: 0;
+  display: grid;
+  gap: 4px;
+  min-width: 150px;
+  padding: 6px;
+  border: 1px solid var(--theme-border);
+  border-radius: 8px;
+  background: var(--theme-surface, #fff);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+.post-menu-items button {
+  padding: 10px 12px;
   border: 0;
+  border-radius: 4px;
   background: transparent;
-  color: var(--theme-muted);
-  font-size: 11px;
+  color: var(--theme-dark);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.post-menu-items button:hover {
+  background: var(--theme-surface-muted);
+}
+.post-menu-items .post-menu-delete {
+  color: var(--theme-danger, #b42318);
+}
+.post-edit-form {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+.post-edit-form textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--theme-border);
+  border-radius: 6px;
+  background: var(--theme-surface, #fff);
+  color: var(--theme-foreground);
+  font: inherit;
+  resize: vertical;
+}
+.post-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.post-edit-actions button {
+  padding: 9px 14px;
+  border: 1px solid var(--theme-border);
+  border-radius: 6px;
+  background: var(--theme-surface, #fff);
+  color: var(--theme-dark);
+  font: inherit;
+  cursor: pointer;
+}
+.post-edit-actions button[type="submit"] {
+  background: var(--theme-dark);
+  color: #fff;
+}
+.post-menu-items button:disabled,
+.post-edit-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .social-tabs {
   display: flex;
