@@ -7,6 +7,19 @@ export function shopHandle(username) {
   return String(username || "").trim().replace(/^@/, "");
 }
 
+export function getShopUsername(shop) {
+  if (!shop || typeof shop !== "object") return "";
+  return shopHandle(
+    shop.username ||
+    shop.ownerUsername ||
+    shop.shopUsername ||
+    shop.handle ||
+    shop.owner?.username ||
+    shop.data?.username ||
+    "",
+  );
+}
+
 function readPage(data) {
   if (!Array.isArray(data?.content)) {
     throw new Error("Could not read the shop follow list. Please try again.");
@@ -25,7 +38,21 @@ export async function getShopFollowers(username, { page = 0, size = 20, signal }
 }
 
 export function getShopFollowersCount(username, { signal } = {}) {
-  return apiRequest(API_ENDPOINTS.shopFollowersCount(shopHandle(username)), { signal, skipAuth: true });
+  return apiRequest(API_ENDPOINTS.shopFollowersCount(shopHandle(username)), { signal, skipAuth: true })
+    .then((data) => {
+      if (typeof data === "number") return { followersCount: data };
+      if (typeof data === "string" && Number.isFinite(Number(data))) {
+        return { followersCount: Number(data) };
+      }
+      if (data && typeof data === "object") {
+        const count = data.followersCount ?? data.followerCount ?? data.count
+          ?? data.totalFollowers ?? data.totalElements ?? data.followers;
+        if (count != null && count !== "" && Number.isFinite(Number(count))) {
+          return { ...data, followersCount: Number(count) };
+        }
+      }
+      throw new Error("Could not read the shop follower count.");
+    });
 }
 
 export function getShopFollowStatus(username) {

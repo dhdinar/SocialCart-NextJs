@@ -26,6 +26,55 @@ export function readAccount(data, key = "user") {
   return account;
 }
 
+export function readOrderList(data) {
+  if (Array.isArray(data)) return data;
+  const candidates = [
+    data?.orders,
+    data?.content,
+    data?.shopOrders,
+    data?.results,
+    data?.data,
+    data?.data?.orders,
+    data?.data?.content,
+  ];
+  const list = candidates.find(Array.isArray);
+  if (!list) throw new Error("Could not read shop orders.");
+  return list;
+}
+
+export function getMonthlyOrderSummary(orders, now = new Date()) {
+  const monthly = {
+    count: 0,
+    revenue: 0,
+    active: 0,
+    delivered: 0,
+  };
+
+  for (const order of Array.isArray(orders) ? orders : []) {
+    const date = new Date(order.createdAt || order.createdDate || order.date);
+    if (
+      Number.isNaN(date.getTime()) ||
+      date.getFullYear() !== now.getFullYear() ||
+      date.getMonth() !== now.getMonth()
+    ) continue;
+
+    monthly.count += 1;
+    const status = String(order.status || "PENDING").toUpperCase();
+    if (["DELIVERED", "COMPLETED"].includes(status)) monthly.delivered += 1;
+    if (!["DELIVERED", "COMPLETED", "CANCELLED", "CANCELED", "FAILED", "RETURNED", "REFUNDED"].includes(status)) {
+      monthly.active += 1;
+    }
+    if (!["CANCELLED", "CANCELED", "FAILED", "RETURNED", "REFUNDED"].includes(status)) {
+      const amount = order.total ?? order.sellerTotal ?? order.subtotal ?? order.amount;
+      if (amount != null && amount !== "" && Number.isFinite(Number(amount))) {
+        monthly.revenue += Number(amount);
+      }
+    }
+  }
+
+  return monthly;
+}
+
 export function newestOrders(orders) {
   return [...orders].sort((left, right) =>
     (Date.parse(right.createdAt) || 0) - (Date.parse(left.createdAt) || 0),

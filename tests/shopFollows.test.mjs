@@ -3,7 +3,7 @@ import { after, beforeEach, test } from "node:test";
 import { API_BASE_URL } from "../app/lib/api.js";
 import {
   FOLLOW_CHANGE_EVENT, getFollowedShops, getShopFollowers, getShopFollowersCount,
-  getShopFollowStatus, setShopFollowing,
+  getShopFollowStatus, getShopUsername, setShopFollowing,
 } from "../app/lib/shopFollows.js";
 
 const originalFetch = globalThis.fetch;
@@ -82,6 +82,16 @@ test("public counts work without authentication and preserve zero", async () => 
   assert.equal((await getShopFollowersCount("ddinar")).followersCount, 0);
   assert.equal(calls[0].url, `${API_BASE_URL}/api/shops/ddinar/followers/count`);
   assert.equal(calls[0].headers.has("Authorization"), false);
+});
+
+test("followers count normalizes backend count field variants", async () => {
+  token = "";
+  response = { count: "17" };
+  assert.equal((await getShopFollowersCount("@ddinar")).followersCount, 17);
+  response = { totalElements: 23 };
+  assert.equal((await getShopFollowersCount("ddinar")).followersCount, 23);
+  assert.equal(getShopUsername({ owner: { username: "@shop-owner" } }), "shop-owner");
+  assert.equal(getShopUsername({ ownerUsername: "@another-shop" }), "another-shop");
 });
 
 test("failed mutations do not publish changes or silently succeed", async () => {

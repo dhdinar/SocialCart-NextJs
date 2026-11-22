@@ -91,7 +91,7 @@ export function WelcomeCard({ name, greeting = "Welcome back", subtitle, role, a
 
 export function StatGrid({ stats }) {
   return (
-    <section className={"profile-stats" + (stats.length === 3 ? " profile-stats-three" : "")}
+    <section className={"profile-stats" + (stats.length === 3 ? " profile-stats-three" : "") + (stats.length === 5 ? " profile-stats-five" : "")}
       aria-label="Dashboard summary">
       {stats.map(({ label, value, resource, icon, tone, href, onClick }) => (
         <Link href={href} onClick={onClick} className="profile-stat" key={label}>
@@ -106,7 +106,6 @@ export function StatGrid({ stats }) {
                 : resource.status === "error" ? "—" : value ?? "—"}
             </strong>
           </div>
-          <DashboardIcon name="arrow" size={14} />
         </Link>
       ))}
     </section>

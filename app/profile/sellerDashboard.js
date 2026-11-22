@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ItemImage, formatMoney } from "../orders/orderUi";
-import { accountHref, formatCount } from "./dashboardData";
+import { accountHref, formatCount, getMonthlyOrderSummary } from "./dashboardData";
 import { getShopImage } from "../lib/catalog";
 import useDashboardData from "./useDashboardData";
 import {
@@ -120,15 +120,28 @@ export default function SellerDashboard({ identity }) {
   const seller = resources.seller.data || {};
   const shopName = shop.shopname || shop.shopName || "Your shop";
 
-  const count = Array.isArray(seller.orders)
-    ? seller.totalOrders ?? seller.orders.length
-    : seller.orders ?? seller.totalOrders;
-
+  const monthly = getMonthlyOrderSummary(resources.orders.data);
   const products = resources.products.data || [];
+  const orderList = resources.orders.data || [];
+  const totalOrders = seller.orders ?? seller.totalOrders
+    ?? (Array.isArray(orderList) ? orderList.length : null);
+  const totalRevenueFromOrders = Array.isArray(orderList)
+    ? orderList.reduce((sum, order) => {
+        const status = String(order.status || "").toUpperCase();
+        if (["CANCELLED", "CANCELED", "FAILED", "RETURNED", "REFUNDED"].includes(status)) return sum;
+        const amount = order.total ?? order.sellerTotal ?? order.subtotal ?? order.amount;
+        return amount != null && amount !== "" && Number.isFinite(Number(amount))
+          ? sum + Number(amount)
+          : sum;
+      }, 0)
+    : null;
+  const totalRevenue = seller.sales ?? seller.totalSales ?? seller.revenue ?? totalRevenueFromOrders;
 
   const stats = [
-    { label: "Total revenue", value: formatMoney(seller.sales), resource: resources.seller, icon: "wallet", tone: "blue", href: accountHref("/seller") },
-    { label: "Customer orders", value: formatCount(count), resource: resources.seller, icon: "bag", tone: "amber", href: "/seller/orders" },
+    { label: "Total revenue", value: formatMoney(totalRevenue), resource: resources.seller.status === "ready" ? resources.seller : resources.orders, icon: "wallet", tone: "blue", href: accountHref("/seller") },
+    { label: "Total orders", value: formatCount(totalOrders), resource: resources.orders, icon: "package", tone: "green", href: "/seller/orders" },
+    { label: "This month orders", value: formatCount(monthly.count), resource: resources.orders, icon: "bag", tone: "amber", href: "/seller/orders" },
+    { label: "This month revenue", value: formatMoney(monthly.revenue), resource: resources.orders, icon: "wallet", tone: "rose", href: "/seller/orders" },
     { label: "Shop followers", value: formatCount(resources.followers.data?.followersCount), resource: resources.followers, icon: "people", tone: "green", href: accountHref("/seller") },
   ];
 

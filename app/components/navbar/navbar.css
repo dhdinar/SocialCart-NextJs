@@ -24,6 +24,60 @@
 }
 /* Links */
 
+.navbar-menu {
+  display: contents;
+}
+
+.nav-menu-toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  justify-content: center;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--theme-dark);
+  box-shadow: none;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.nav-menu-toggle span {
+  width: 24px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: width 180ms ease;
+}
+
+.nav-menu-toggle span:nth-child(2) {
+  width: 18px;
+}
+
+.nav-menu-toggle span:nth-child(3) {
+  width: 12px;
+}
+
+.nav-menu-toggle:hover,
+.nav-menu-toggle[aria-expanded="true"] {
+  color: var(--theme-accent-hover);
+}
+
+.nav-menu-toggle:hover span,
+.nav-menu-toggle[aria-expanded="true"] span {
+  width: 24px;
+}
+
+.nav-menu-toggle:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 3px;
+}
+
 .nav-links {
   display: flex;
   align-items: center;
@@ -502,9 +556,71 @@
     padding: 0 20px;
   }
 
-  .nav-links,
-  .nav-actions {
+  .nav-menu-toggle {
+    display: flex;
+  }
+
+  .navbar-menu {
     display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: calc(100dvh - 65px);
+    overflow-y: auto;
+    padding: 12px 20px 20px;
+    border-bottom: 1px solid var(--theme-border-muted);
+    background: var(--theme-background);
+    box-shadow: 0 12px 24px rgba(24, 20, 17, 0.1);
+  }
+
+  .navbar-menu.is-open {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .nav-links {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .nav-links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 6px;
+  }
+
+  .nav-links a:hover,
+  .nav-links a.active {
+    background: var(--theme-accent-soft);
+  }
+
+  .nav-actions {
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    padding: 12px 12px 0;
+    border-top: 1px solid var(--theme-border-muted);
+  }
+
+  .nav-actions > a,
+  .nav-actions > button,
+  .profile-trigger {
+    min-height: 44px;
+  }
+
+  .profile-menu {
+    width: 100%;
+  }
+
+  .profile-menu-panel {
+    position: static;
+    width: 100%;
+    margin-top: 8px;
+    box-shadow: none;
   }
 
   .logo {

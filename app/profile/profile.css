@@ -154,6 +154,7 @@
 }
 
 .profile-stats-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.profile-stats-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 .profile-stat {
   display: flex;
@@ -174,6 +175,7 @@
 .profile-stat > div { flex: 1; min-width: 0; }
 .profile-stat > div > span { color: var(--profile-muted); font-size: 11px; }
 .profile-stat strong { display: block; margin-top: 4px; font-size: 26px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.profile-stats-five .profile-stat strong { overflow-wrap: normal; white-space: nowrap; }
 .profile-stat > svg:last-child { color: var(--theme-muted); }
 
 .profile-icon-tile {

@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { API_ENDPOINTS, apiRequest } from "../lib/api";
 import { getProducts } from "../lib/catalog";
 import { getStoredCart } from "../shopData";
-import { readAccount, readList } from "./dashboardData";
-import { FOLLOW_CHANGE_EVENT, getFollowedShops, getShopFollowersCount } from "../lib/shopFollows";
+import { readAccount, readOrderList, readList } from "./dashboardData";
+import { FOLLOW_CHANGE_EVENT, getFollowedShops, getShopFollowersCount, getShopUsername } from "../lib/shopFollows";
 
 async function loadCart(signal) {
   try {
@@ -34,10 +34,12 @@ const resourceLoaders = {
     account: accountLoader,
     shop: async (signal) => readAccount(await apiRequest(API_ENDPOINTS.shops, { signal }), "shop"),
     seller: async (signal) => readAccount(await apiRequest(API_ENDPOINTS.sellerDashboard, { signal }), "dashboard"),
+    orders: async (signal) => readOrderList(await apiRequest(API_ENDPOINTS.sellerOrders, { signal })),
     followers: async (signal) => {
       const shop = readAccount(await apiRequest(API_ENDPOINTS.shops, { signal }), "shop");
-      if (!shop.username) throw new Error("Your shop username is unavailable.");
-      return getShopFollowersCount(shop.username, { signal });
+      const username = getShopUsername(shop);
+      if (!username) throw new Error("Your shop username is unavailable.");
+      return getShopFollowersCount(username, { signal });
     },
     products: async (signal) => getProducts(await apiRequest(API_ENDPOINTS.products, { signal })),
   },

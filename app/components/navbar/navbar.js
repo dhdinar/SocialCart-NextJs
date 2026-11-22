@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getStoredCart, saveCart } from "../../shopData";
 import { getProductImage } from "../../lib/catalog";
+import { userProfileHref } from "../../lib/userProfile";
 import Login from "../../authentication/login/login";
 import SocialCartLogo from "../brand/socialCartLogo";
 import "./navbar.css";
@@ -19,7 +20,39 @@ export default function Navbar() {
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [mobileMenuPath, setMobileMenuPath] = useState(null);
+  const isMobileMenuOpen = mobileMenuPath === pathname;
+  const navbarRef = useRef(null);
+  const mobileMenuButtonRef = useRef(null);
   const profileMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return undefined;
+
+    const closeOutside = (event) => {
+      if (!navbarRef.current?.contains(event.target)) setMobileMenuPath(null);
+    };
+    const closeWithEscape = (event) => {
+      if (event.key === "Escape") {
+        setMobileMenuPath(null);
+        setIsProfileOpen(false);
+        mobileMenuButtonRef.current?.focus();
+      }
+    };
+    const desktop = window.matchMedia("(min-width: 769px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileMenuPath(null);
+    };
+
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeWithEscape);
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeWithEscape);
+      desktop.removeEventListener("change", closeOnDesktop);
+    };
+  }, [isMobileMenuOpen]);
 
   useEffect(() => {
     const updateAuthState = () => {
@@ -139,9 +172,33 @@ export default function Navbar() {
   );
 
   return (
-    <nav className="navbar">
+    <nav className="navbar" ref={navbarRef} aria-label="Main navigation">
       <SocialCartLogo className="navbar-logo" />
 
+      <button
+        type="button"
+        className="nav-menu-toggle"
+        ref={mobileMenuButtonRef}
+        aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+        aria-expanded={isMobileMenuOpen}
+        aria-controls="navbar-menu"
+        onClick={() => {
+          setMobileMenuPath(isMobileMenuOpen ? null : pathname);
+          setIsProfileOpen(false);
+        }}
+      >
+        <span aria-hidden="true" />
+        <span aria-hidden="true" />
+        <span aria-hidden="true" />
+      </button>
+
+      <div
+        id="navbar-menu"
+        className={`navbar-menu${isMobileMenuOpen ? " is-open" : ""}`}
+        onClick={(event) => {
+          if (event.target.closest("a")) setMobileMenuPath(null);
+        }}
+      >
       <ul className="nav-links">
         <li>
           <Link href="/" className={pathname === "/" ? "active" : ""}>Discover</Link>
@@ -171,7 +228,10 @@ export default function Navbar() {
         <button
           type="button"
           className="cart-link cart-trigger"
-          onClick={() => setIsCartOpen(true)}
+          onClick={() => {
+            setMobileMenuPath(null);
+            setIsCartOpen(true);
+          }}
           aria-label={`Open cart with ${cartCount} items`}
         >
           <span className="cart-icon" aria-hidden="true">
@@ -191,6 +251,7 @@ export default function Navbar() {
             <button
               type="button"
               className="profile-trigger"
+              aria-label="Open account menu"
               aria-expanded={isProfileOpen}
               aria-haspopup="menu"
               onClick={() => setIsProfileOpen((open) => !open)}
@@ -216,6 +277,9 @@ export default function Navbar() {
                 <Link href="/profile" role="menuitem" onClick={() => setIsProfileOpen(false)}>
                   Account center
                 </Link>
+                {profileName !== "Account" && <Link href={userProfileHref(profileName)} role="menuitem" onClick={() => setIsProfileOpen(false)}>
+                  My public profile
+                </Link>}
                 {profileRole === "SHOP" ? (
                   <>
                     <Link href="/seller" role="menuitem" onClick={() => setIsProfileOpen(false)}>
@@ -248,7 +312,10 @@ export default function Navbar() {
           isLoggedIn ? (
             <Link href="/profile" className="login-btn">Profile</Link>
           ) : (
-            <button type="button" className="login-btn login-trigger" onClick={() => setIsLoginOpen(true)}>
+            <button type="button" className="login-btn login-trigger" onClick={() => {
+              setMobileMenuPath(null);
+              setIsLoginOpen(true);
+            }}>
               <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
                 <circle cx="12" cy="8" r="3.2" />
                 <path d="M5.5 20c.8-3.1 3.1-5 6.5-5s5.7 1.9 6.5 5" />
@@ -257,6 +324,7 @@ export default function Navbar() {
             </button>
           )
         )}
+      </div>
       </div>
       {isLoginOpen && <Login onClose={() => setIsLoginOpen(false)} />}
       {isCartOpen && (

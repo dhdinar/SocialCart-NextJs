@@ -78,7 +78,8 @@ const DEFAULT_HERO = {
   title: "Discover products\nyou’ll love.",
   description:
     "Discover great finds from shops across SocialCart.\n\n",
-  imageUrl: `${ASSETS}dinar-v2-up.webp`,
+  imageUrl: `${ASSETS}d2.jpeg`,
+  //imageUrl: `${ASSETS}d4.png`,
   imageAlt: "A man in white loungewear seated in a sculptural orange chair",
   primaryAction: { label: "Shop now", href: "/shop" },
   secondaryAction: { label: "Explore collections", href: "/shop" },
@@ -821,7 +822,7 @@ export default function EHome() {
       description: maxDiscount
         ? "Discover offers from across our shops."
         : "Your next favorite is waiting to be found.",
-      imageUrl: `${ASSETS}offer-marketplace-v3.webp`,
+      imageUrl: `${ASSETS}shoe.webp`,
       imageAlt: "A white sneaker on a vivid orange studio backdrop",
       ctaLabel: "Shop offers",
       action: maxDiscount ? "sale" : "trending",
@@ -832,7 +833,7 @@ export default function EHome() {
       eyebrow: "NEW COLLECTIONS",
       title: "A fresh perspective.",
       description: "Explore new arrivals. Find your next favorite.",
-      imageUrl: `${ASSETS}collection-marketplace-v3.webp`,
+      imageUrl: `${ASSETS}kiara-y.webp`,
       imageAlt: "An athlete in black activewear with orange studio accents",
       ctaLabel: "Shop new arrivals",
       action: "new",
@@ -976,7 +977,7 @@ export default function EHome() {
         Skip to products
       </a>
       <div className="eh-container">
-        <div className="eh-market-search">
+        {/* <div className="eh-market-search">
           <div className="eh-market-label">
             <Icon name="shop" size={19} />
             <span>YOUR EVERYDAY MARKETPLACE</span>
@@ -1022,7 +1023,7 @@ export default function EHome() {
               <Icon name="bag" />
             </Link>
           </div>
-        </div>
+        </div> */}
 
         <section className="eh-hero" aria-labelledby="eh-hero-title">
           <StoreImage
@@ -1051,14 +1052,14 @@ export default function EHome() {
                 {hero.secondaryAction?.label || "Explore collections"}
               </Link>
             </div>
-            <div className="eh-hero-highlights">
+            {/* <div className="eh-hero-highlights">
               {highlights.map((benefit, index) => (
                 <span key={index}>
                   <Icon name={benefit.icon} size={15} />
                   {benefit.title}
                 </span>
               ))}
-            </div>
+            </div> */}
           </div>
           <div
             className="eh-floating-products"

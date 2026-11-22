@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { API_ENDPOINTS, apiRequest, getToken } from "../lib/api";
 import { getProductImage } from "../lib/catalog";
 import { normalizeRole } from "../lib/auth";
+import { userProfileHref } from "../lib/userProfile";
 import PostShopIdentity from "./PostShopIdentity";
 import useAccountSession from "../components/account/useAccountSession";
 
@@ -151,6 +152,8 @@ export default function PostCard({
   const shopUsername = firstValue(post.shopUsername, post.shop?.username, authorHandle);
   const isShopPost = authorRole === "SHOP" || (!authorRole && Boolean(shopName));
   const showShopIdentity = isShopPost && Boolean(shopName && shopUsername);
+  const authorHref = showShopIdentity ? `/shops/${encodeURIComponent(shopUsername)}` : authorHandle ? userProfileHref(authorHandle) : null;
+  const Avatar = authorHref ? Link : "span";
   const ownerId = firstValue(post.authorId, post.userId, author.id);
   const viewerUsername = session.identity?.username;
   const isOwner = session.status === "authenticated" && Boolean(
@@ -305,11 +308,11 @@ export default function PostCard({
   return (
     <article className="post-card">
       <div className="post-header">
-        <span className="avatar" style={{ backgroundColor: post.avatarColor || "var(--theme-accent)" }}>
+        <Avatar {...(authorHref ? { href: authorHref, "aria-label": `View ${authorName}'s profile` } : {})} className="avatar" style={{ backgroundColor: post.avatarColor || "var(--theme-accent)" }}>
           {firstValue(post.avatar, authorName.slice(0, 2).toUpperCase())}
-        </span>
+        </Avatar>
         <div className="post-author-info">
-          {showShopIdentity ? <PostShopIdentity key={shopUsername} name={shopName} username={shopUsername} /> : <strong>{authorName}</strong>}
+          {showShopIdentity ? <PostShopIdentity key={shopUsername} name={shopName} username={shopUsername} /> : authorHref ? <Link href={authorHref} className="post-author-link"><strong>{authorName}</strong></Link> : <strong>{authorName}</strong>}
           <span>{authorHandle ? `@${String(authorHandle).replace(/^@/, "")} · ` : ""}{!showShopIdentity && shopName ? `${shopName} · ` : ""}{firstValue(post.createdAt, post.time, "Recently")}</span>
         </div>
         {isOwner && <details className="post-menu" ref={menuRef}

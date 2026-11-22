@@ -5,17 +5,15 @@ import { useEffect, useState } from "react";
 import { API_ENDPOINTS, apiRequest } from "../lib/api";
 import { getErrorMessage, getProducts } from "../lib/catalog";
 import { ItemImage } from "../orders/orderUi";
-import { FOLLOW_CHANGE_EVENT, getShopFollowersCount } from "../lib/shopFollows";
+import { getMonthlyOrderSummary, readOrderList } from "../profile/dashboardData";
+import { FOLLOW_CHANGE_EVENT, getShopFollowersCount, getShopUsername } from "../lib/shopFollows";
 import "../commerce.css";
 
-const fallback = {
-  sales: 1248,
-  orders: 32,
-  message: "Your community is responding well to the ceramic set.",
-};
-
 export default function Seller() {
-  const [dashboard, setDashboard] = useState(fallback);
+  const [dashboard, setDashboard] = useState({});
+  const [dashboardError, setDashboardError] = useState("");
+  const [orders, setOrders] = useState([]);
+  const [ordersError, setOrdersError] = useState("");
   const [followers, setFollowers] = useState(null);
   const [followersError, setFollowersError] = useState("");
   const [followersAttempt, setFollowersAttempt] = useState(0);
@@ -24,8 +22,14 @@ export default function Seller() {
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
   useEffect(() => {
     apiRequest(API_ENDPOINTS.sellerDashboard)
-      .then((data) => setDashboard({ ...fallback, ...data }))
-      .catch(() => {});
+      .then((data) => setDashboard(data?.dashboard || data || {}))
+      .catch((cause) => setDashboardError(getErrorMessage(cause, "Could not load dashboard analytics.")));
+    apiRequest(API_ENDPOINTS.sellerOrders)
+      .then((data) => {
+        setOrders(readOrderList(data));
+        setOrdersError("");
+      })
+      .catch((cause) => setOrdersError(getErrorMessage(cause, "Could not load this month's orders.")));
     apiRequest(API_ENDPOINTS.products)
       .then((data) => {
         setProducts(getProducts(data));
@@ -42,8 +46,9 @@ export default function Seller() {
       try {
         const data = await apiRequest(API_ENDPOINTS.shops);
         const shop = data.shop || data;
-        if (!shop.username) throw new Error("Your shop username is unavailable.");
-        const result = await getShopFollowersCount(shop.username);
+        const username = getShopUsername(shop);
+        if (!username) throw new Error("Your shop username is unavailable.");
+        const result = await getShopFollowersCount(username);
         if (active && id === requestId) { setFollowers(result.followersCount); setFollowersError(""); }
       } catch (error) {
         if (active && id === requestId) { setFollowers(null); setFollowersError(error.message); }
@@ -62,6 +67,26 @@ export default function Seller() {
       setProductsError(getErrorMessage(cause, "Could not delete product."));
     }
   };
+  const monthly = getMonthlyOrderSummary(orders);
+  const sales = dashboard.sales ?? dashboard.totalSales ?? dashboard.revenue;
+  const totalOrders = dashboard.orders ?? dashboard.totalOrders;
+  const totalRevenueFromOrders = orders.reduce((sum, order) => {
+    const status = String(order.status || "").toUpperCase();
+    if (["CANCELLED", "CANCELED", "FAILED", "RETURNED", "REFUNDED"].includes(status)) return sum;
+    const amount = order.total ?? order.sellerTotal ?? order.subtotal ?? order.amount;
+    return amount != null && amount !== "" && Number.isFinite(Number(amount))
+      ? sum + Number(amount)
+      : sum;
+  }, 0);
+  const totalRevenue = sales ?? (ordersError ? null : totalRevenueFromOrders);
+  const displayedTotalOrders = totalOrders ?? (ordersError ? null : orders.length);
+  const formatNumber = (value) => value != null && value !== "" && Number.isFinite(Number(value))
+    ? Number(value).toLocaleString("en-US")
+    : "—";
+  const formatMoney = (value) => value != null && value !== "" && Number.isFinite(Number(value))
+    ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(value))
+    : "—";
+
   return (
     <main className="commerce-page">
       <div className="commerce-shell">
@@ -74,14 +99,23 @@ export default function Seller() {
             + Add product
           </Link>
         </div>
-        <div className="simple-grid">
+        <div className="simple-grid seller-analytics">
           <div className="stat-card">
-            <span>This month</span>
-            <strong>${dashboard.sales}</strong>
+            <span>Total revenue</span>
+            <strong>{formatMoney(totalRevenue)}</strong>
           </div>
           <div className="stat-card">
-            <span>Orders</span>
-            <strong>{dashboard.orders}</strong>
+            <span>Total orders</span>
+            <strong>{ordersError ? "—" : formatNumber(displayedTotalOrders)}</strong>
+          </div>
+          <div className="stat-card">
+            <span>This month orders</span>
+            <strong>{ordersError ? "—" : formatNumber(monthly.count)}</strong>
+            {ordersError && <p className="form-error" role="alert">{ordersError}</p>}
+          </div>
+          <div className="stat-card">
+            <span>This month revenue</span>
+            <strong>{ordersError ? "—" : formatMoney(monthly.revenue)}</strong>
           </div>
           <div className="stat-card">
             <span>Followers</span>
@@ -91,7 +125,11 @@ export default function Seller() {
         </div>
         <div className="dashboard-card" style={{ marginTop: 22 }}>
           <h2>Shop activity</h2>
-          <p>{dashboard.message}</p>
+          {dashboardError ? (
+            <p className="form-error" role="alert">{dashboardError}</p>
+          ) : (
+            <p>{dashboard.message || `Your shop has ${formatNumber(totalOrders)} total orders.`}</p>
+          )}
           <Link href="/" className="commerce-button light">
             Create a shop post
           </Link>

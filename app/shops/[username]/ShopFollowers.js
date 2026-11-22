@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FOLLOW_CHANGE_EVENT, getShopFollowers, shopHandle } from "../../lib/shopFollows";
+import { userProfileHref } from "../../lib/userProfile";
 
 export default function ShopFollowers({ username }) {
   const [page, setPage] = useState(0);
@@ -44,7 +46,7 @@ export default function ShopFollowers({ username }) {
         : <>
           {resource.data.content.length ? <ul className="shop-followers-list">
             {resource.data.content.map((follower) => <li key={follower.userId}>
-              <strong>@{follower.username}</strong>
+              <Link href={userProfileHref(follower.username)}><strong>@{follower.username}</strong></Link>
               {follower.followedAt && <span>Followed {new Date(follower.followedAt).toLocaleDateString("en-US")}</span>}
             </li>)}
           </ul> : <p>No followers yet.</p>}
