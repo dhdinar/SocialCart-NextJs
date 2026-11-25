@@ -4,6 +4,7 @@ export const API_BASE_URL =
 export const API_ENDPOINTS = {
   login: "/auth/login",
   register: "/auth/register",
+  shopRegister: "/auth/shop",
   user: "/api/user",
   publicUser: (username) => `/api/users/${encodeURIComponent(username)}`,
   userPosts: (username) => `/api/users/${encodeURIComponent(username)}/posts`,

@@ -1362,7 +1362,7 @@ export default function EHome() {
               )}
             </div>
           )}
-          {state === "ready" && filteredProducts.length > visibleCount && (
+          {/* {state === "ready" && filteredProducts.length > visibleCount && (
             <div className="eh-load-more">
               <button
                 className="eh-button eh-button-secondary"
@@ -1376,7 +1376,7 @@ export default function EHome() {
                 {filteredProducts.length} products
               </span>
             </div>
-          )}
+          )} */}
         </section>
 
         {featuredProducts.length > 0 && (
@@ -1484,39 +1484,8 @@ export default function EHome() {
           </div>
         </section>
 
-        {brands.length > 0 && (
-          <div className="eh-brand-list" aria-label="Independent shops">
-            {brands.map((brand, index) =>
-              brand.href ? (
-                <Link key={brand.key || index} href={internalHref(brand.href)}>
-                  {brand.name}
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  key={brand.key || index}
-                  onClick={() => {
-                    const vendor = vendors.find(
-                      (shop) =>
-                        shop.key === brand.key ||
-                        normalize(shop.name) === normalize(brand.name),
-                    );
-                    if (vendor) exploreShop(vendor);
-                  }}
-                >
-                  {brand.name}
-                </button>
-              ),
-            )}
-          </div>
-        )}
-        <div className="eh-bottom-note">
-          <span>Products. People. Possibilities.</span>
-          <Link href="/">
-            Discover the community <Icon size={15} />
-          </Link>
-          <a href="#eh-top">Back to top ↑</a>
-        </div>
+        
+        
       </div>
       <div
         className={`eh-toast${notice.message ? " is-visible" : ""}`}
