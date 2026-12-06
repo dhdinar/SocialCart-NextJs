@@ -1,0 +1,58 @@
+.social-cart-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--theme-dark);
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: -0.8px;
+  text-decoration: none;
+}
+
+.social-cart-logo .social-cart-logo-mark {
+  display: inline-grid;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  border-radius: 10px 10px 10px 4px;
+  background: linear-gradient(135deg, var(--brand-accent-highlight), var(--brand-accent-deep));
+  color: var(--theme-on-accent);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--brand-accent-deep) 15%, transparent);
+  transform: rotate(-6deg);
+  transition: transform var(--theme-transition), box-shadow var(--theme-transition);
+}
+
+.social-cart-logo-mark svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  transform: rotate(6deg);
+}
+
+.social-cart-logo .social-cart-logo-word {
+  color: var(--theme-dark);
+}
+
+.social-cart-logo .social-cart-logo-word>span {
+  color: var(--theme-accent);
+}
+
+.social-cart-logo:hover .social-cart-logo-mark {
+  background: linear-gradient(135deg, var(--brand-accent), var(--brand-accent-deep));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--brand-accent-deep) 20%, transparent);
+  transform: rotate(-3deg);
+}
+
+.social-cart-logo:hover .social-cart-logo-word {
+  color: var(--theme-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social-cart-logo .social-cart-logo-mark {
+    transition: none;
+  }
+}

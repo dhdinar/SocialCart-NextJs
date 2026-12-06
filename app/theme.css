@@ -1,0 +1,63 @@
+:root {
+  --theme-accent: #000000;
+  --theme-accent-hover: #333333;
+  --theme-accent-soft: #f2f2f2;
+  --theme-accent-light: #666666;
+  --brand-accent: #000000;
+  --brand-accent-deep: #000000;
+  --brand-accent-highlight: #444444;
+  --theme-background: #ffffff;
+  --theme-card: #ffffff;
+  --theme-surface: #fafafa;
+  --theme-surface-muted: #f0f0f0;
+  --theme-surface-strong: #d9d9d9;
+  --theme-foreground: #000000;
+  --theme-muted: #555555;
+  --theme-border: #cccccc;
+  --theme-border-muted: #eeeeee;
+  --theme-dark: #000000;
+  --theme-on-accent: #ffffff;
+  --theme-on-dark: #ffffff;
+  --theme-muted-on-dark: #aaaaaa;
+  --theme-hero-gradient: linear-gradient(115deg, #000000 0%, #222222 55%, #555555 100%);
+  --theme-soft-gradient: linear-gradient(135deg, #f2f2f2, #ffffff);
+  --theme-radius-sm: 12px;
+  --theme-radius-md: 18px;
+  --theme-radius-lg: 25px;
+  --theme-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+  --theme-transition: 0.2s ease;
+}
+
+html {
+  background: var(--theme-background);
+}
+
+body {
+  background: var(--theme-background);
+  color: var(--theme-foreground);
+}
+
+a {
+  color: var(--theme-foreground);
+}
+
+a:hover {
+  color: var(--theme-accent-hover);
+}
+
+button,
+input,
+select,
+textarea {
+  accent-color: var(--theme-accent);
+}
+
+*:focus-visible {
+  outline: 2px solid var(--theme-accent-light);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--theme-surface-strong);
+  color: var(--theme-dark);
+}
