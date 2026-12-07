@@ -96,7 +96,8 @@ export function getProductImages(product) {
     return product.imageUrls;
   }
   if (Array.isArray(product?.image)) return product.image;
-  return product?.image ? [product.image] : [];
+  if (product?.image) return [product.image];
+  return product?.imageUrl ? [product.imageUrl] : [];
 }
 
 export function getProductImage(product) {

@@ -2,38 +2,65 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import useAccountSession from "../components/account/useAccountSession";
-import useShopFollow from "../lib/useShopFollow";
+import { apiRequest } from "../lib/api";
+import { getProductImage, getShopImage } from "../lib/catalog";
 import {
   FOLLOW_CHANGE_EVENT,
   getFollowedShops,
   getShopUsername,
+  setShopFollowing,
 } from "../lib/shopFollows";
+import { getStoredCart, saveCart } from "../shopData";
 import styles from "./following.module.css";
 
-function Icon({ name, size = 20, className = "" }) {
+const SHOP_LIMIT = 50;
+const PRODUCTS_PAGE_SIZE = 48;
+const MAX_PAGES_PER_SHOP = 20;
+const ROWS_PER_STEP = 3;
+const DAY = 86400000;
+const TINTS = ["#f2f2f2", "#ececec", "#f5f5f5", "#eeeeee", "#f0f0f0", "#e9e9e9"];
+
+const money = new Intl.NumberFormat("en-BD", {
+  style: "currency",
+  currency: "BDT",
+  currencyDisplay: "narrowSymbol",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
+function Icon({ name, size = 18, strokeWidth = 1.7 }) {
   const paths = {
-    shop: (
+    search: (
       <>
-        <path d="M4 10v10h16V10M3 10l2-6h14l2 6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M9 20v-6h6v6" />
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="m16 16 4 4" />
       </>
     ),
-    heart: (
-      <path d="M20.5 4.5a5 5 0 0 0-7 0L12 6l-1.5-1.5a5 5 0 0 0-7 7L12 20l8.5-8.5a5 5 0 0 0 0-7Z" />
-    ),
-    people: (
+    grid: (
       <>
-        <circle cx="9" cy="7" r="3" />
-        <path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 5a5 5 0 0 1 3 4v2" />
+        <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+        <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+        <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+        <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
       </>
     ),
-    check: <path d="m5 12 4 4L19 6" />,
+    bag: (
+      <>
+        <path d="M5.5 8h13l-1 12.5h-11L5.5 8Z" />
+        <path d="M9 10V7a3 3 0 0 1 6 0v3" />
+      </>
+    ),
+    check: <path d="m5 12 4.5 4.5L19 7" />,
     plus: <path d="M12 5v14M5 12h14" />,
-    sparkle: (
+    shop: (
+      <path d="M4 10v10h16V10M3 10l2-6h14l2 6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M9 20v-6h6v6" />
+    ),
+    lock: (
       <>
-        <path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3L12 3Z" />
-        <path d="M20 2v4M18 4h4" />
+        <rect x="5" y="10" width="14" height="11" rx="3" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
       </>
     ),
     refresh: (
@@ -42,27 +69,28 @@ function Icon({ name, size = 20, className = "" }) {
         <path d="M6 7a7 7 0 0 1 12-2l2 3M4 16l2 3a7 7 0 0 0 12-2" />
       </>
     ),
-    lock: (
-      <>
-        <rect x="5" y="10" width="14" height="11" rx="3" />
-        <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
-      </>
-    ),
-    search: (
-      <>
-        <circle cx="10.5" cy="10.5" r="6.5" />
-        <path d="m16 16 4 4" />
-      </>
-    ),
     close: <path d="m6 6 12 12M18 6 6 18" />,
-    bell: (
+    userPlus: (
       <>
-        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+        <circle cx="9.5" cy="8" r="3.5" />
+        <path d="M3 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" />
       </>
     ),
-    chevron: <path d="m8 10 4 4 4-4" />,
+    userCheck: (
+      <>
+        <circle cx="9.5" cy="8" r="3.5" />
+        <path d="M3 20a6.5 6.5 0 0 1 13 0M16 11.5l2 2 4-4" />
+      </>
+    ),
+    chevronDown: <path d="m6 9 6 6 6-6" />,
+    image: (
+      <>
+        <rect x="3" y="3" width="18" height="18" rx="3" />
+        <circle cx="8.5" cy="8.5" r="1.5" />
+        <path d="m3 17 6-6 4 4 3-3 5 5" />
+      </>
+    ),
   };
-
   return (
     <svg
       width={size}
@@ -70,10 +98,9 @@ function Icon({ name, size = 20, className = "" }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
       aria-hidden="true"
     >
       {paths[name]}
@@ -81,225 +108,497 @@ function Icon({ name, size = 20, className = "" }) {
   );
 }
 
-function ShopImage({ src, sizes, className }) {
-  const [failedSource, setFailedSource] = useState(null);
-  if (!src || failedSource === src) return null;
+const shopNameOf = (shop) =>
+  shop.shopName || shop.shopname || shop.name || getShopUsername(shop);
+
+const initialsOf = (name) =>
+  String(name || "?")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join("") || "?";
+
+const regularPrice = (product) =>
+  product.price == null || product.price === "" ? NaN : Number(product.price);
+
+const priceOf = (product) => {
+  const original = regularPrice(product);
+  const discount =
+    product.discountPrice == null || product.discountPrice === ""
+      ? NaN
+      : Number(product.discountPrice);
+  return Number.isFinite(discount) && discount >= 0 && discount < original
+    ? discount
+    : original;
+};
+
+const isOnSale = (product) => priceOf(product) < regularPrice(product);
+
+const addedAt = (product) => {
+  const time = Date.parse(
+    product.createdAt || product.createdDate || product.publishedAt || "",
+  );
+  return Number.isFinite(time) && time <= Date.now() + 60000 ? time : null;
+};
+
+function relativeTime(time) {
+  const diff = Math.max(0, Date.now() - time);
+  const hours = Math.floor(diff / 3600000);
+  if (hours < 1) return "Just now";
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (time >= today.getTime()) return hours < 12 ? `${hours}h ago` : "Today";
+  const days = Math.ceil((today.getTime() - time) / DAY);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  if (days < 14) return "Last week";
+  return new Date(time).toLocaleDateString("en", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function startOfToday() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today.getTime();
+}
+
+const isThisWeek = (product) => {
+  const time = addedAt(product);
+  return time != null && Date.now() - time < 7 * DAY;
+};
+
+function SafeImage({ src, alt = "", sizes, className }) {
+  const [failed, setFailed] = useState("");
+  if (!src || failed === src) return null;
   return (
     <Image
       src={src}
-      alt=""
+      alt={alt}
       fill
       sizes={sizes}
       unoptimized
       className={className}
-      onError={() => setFailedSource(src)}
+      onError={() => setFailed(src)}
     />
   );
 }
 
-function FollowedShop({ shop }) {
-  const username = getShopUsername(shop);
-  const name = shop.shopName || shop.shopname || username;
-  const href = `/shops/${encodeURIComponent(username)}`;
-  const follow = useShopFollow(username);
-  const following = follow.status === "loading" || follow.following;
-  const count = follow.followersCount ?? shop.followersCount ?? 0;
-  const label =
-    follow.status === "updating"
-      ? "Updating…"
-      : follow.status === "error"
-        ? "Retry"
-        : following
-          ? "Following"
-          : "Follow";
+function ShopAvatar({ shop, size = "md", tint }) {
+  const name = shopNameOf(shop);
+  return (
+    <span
+      className={`${styles.avatar} ${styles[`avatar_${size}`]}`}
+      style={{ "--tint": tint }}
+      aria-hidden="true"
+    >
+      <span>{initialsOf(name)}</span>
+      <SafeImage
+        src={getShopImage(shop)}
+        sizes={size === "sm" ? "20px" : "46px"}
+        className={styles.cover}
+      />
+    </span>
+  );
+}
+
+function UnfollowDialog({ shop, onCancel, onConfirm, onDone }) {
+  const dialogRef = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const name = shopNameOf(shop);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, []);
+
+  const cancel = () => {
+    if (!busy) onCancel();
+  };
+
+  const confirm = async () => {
+    setBusy(true);
+    setError("");
+    const result = await onConfirm();
+    if (result === true) {
+      onDone();
+      return;
+    }
+    setBusy(false);
+    setError(typeof result === "string" ? result : "Could not unfollow. Try again.");
+  };
 
   return (
-    <article className={styles.shopRow}>
-      <Link
-        href={href}
-        className={styles.shopAvatar}
-        aria-label={`Visit ${name}`}
-      >
-        <span aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
-        <ShopImage
-          src={shop.logoUrl}
-          sizes="48px"
-          className={styles.logoImage}
-        />
-      </Link>
-      <div className={styles.shopInfo}>
-        <Link href={href} className={styles.shopIdentity}>
-          <h3 title={name}>{name}</h3>
-          {shop.verified && (
-            <span className={styles.verified} aria-label="Verified shop">
-              <Icon name="check" size={10} />
+    <dialog
+      ref={dialogRef}
+      className={styles.dialog}
+      aria-labelledby="unfollow-title"
+      aria-describedby="unfollow-text"
+      onCancel={(event) => {
+        event.preventDefault();
+        cancel();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) cancel();
+      }}
+    >
+      <div className={styles.dialogBody}>
+        <span className={styles.dialogAvatar}>
+          <ShopAvatar shop={shop} tint={shop.tint} />
+        </span>
+        <h2 id="unfollow-title">Unfollow {name}?</h2>
+        <p id="unfollow-text">
+          Their new products won&apos;t show up in your following feed anymore.
+          You can follow them again anytime.
+        </p>
+        {error && (
+          <p className={styles.dialogError} role="alert">
+            {error}
+          </p>
+        )}
+        <div className={styles.dialogActions}>
+          <button
+            type="button"
+            className={styles.dialogCancel}
+            onClick={cancel}
+            disabled={busy}
+            autoFocus
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className={styles.dialogConfirm}
+            onClick={confirm}
+            disabled={busy}
+          >
+            {busy ? "Unfollowing…" : "Unfollow"}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+function FollowButton({ shop, follow, compact = false }) {
+  const name = shopNameOf(shop);
+  const state = follow.get(getShopUsername(shop)) || { following: true };
+  const label = state.busy
+    ? "Updating"
+    : state.following
+      ? `Unfollow ${name}`
+      : `Follow ${name}`;
+  return (
+    <button
+      type="button"
+      className={`${styles.followButton}${compact ? ` ${styles.followCompact}` : ""}${state.following ? ` ${styles.isFollowing}` : ""}`}
+      onClick={() => follow.toggle(shop)}
+      disabled={state.busy}
+      aria-pressed={state.following}
+      aria-label={label}
+      title={state.error || label}
+    >
+      <Icon
+        name={state.busy ? "refresh" : state.following ? "userCheck" : "userPlus"}
+        size={compact ? 14 : 16}
+        strokeWidth={1.9}
+      />
+      {!compact && <span>{state.following ? "Following" : "Follow"}</span>}
+    </button>
+  );
+}
+
+function ProductCard({ product, accountShell, follow }) {
+  const [state, setState] = useState("idle");
+  const [message, setMessage] = useState("");
+  const image = getProductImage(product);
+  const price = priceOf(product);
+  const sale = isOnSale(product);
+  const time = addedAt(product);
+  const shop = product.followedShop;
+  const shopHref = `/shops/${encodeURIComponent(getShopUsername(shop))}`;
+  const productHref = `/shop/product/${encodeURIComponent(product.id)}${accountShell ? "?accountShell=true" : ""}`;
+  const name = product.name || "Untitled product";
+  const unavailable =
+    !Number.isFinite(price) ||
+    price < 0 ||
+    (product.stockQuantity != null && Number(product.stockQuantity) <= 0);
+
+  useEffect(() => {
+    if (state !== "added") return;
+    const timer = setTimeout(() => setState("idle"), 1800);
+    return () => clearTimeout(timer);
+  }, [state]);
+
+  const addToCart = () => {
+    try {
+      const stored = getStoredCart();
+      const cart = Array.isArray(stored) ? stored : [];
+      const existing = cart.find((item) => String(item.id) === String(product.id));
+      const quantity = Math.max(0, Number(existing?.quantity) || 0) + 1;
+      if (product.stockQuantity != null && quantity > Number(product.stockQuantity)) {
+        setState("idle");
+        setMessage("All available stock is already in your cart.");
+        return;
+      }
+      const { followedShop, ...rest } = product;
+      const item = {
+        ...rest,
+        shop: shopNameOf(followedShop),
+        price,
+        image,
+        quantity,
+      };
+      saveCart(
+        existing
+          ? cart.map((entry) => (String(entry.id) === String(product.id) ? item : entry))
+          : [...cart, item],
+      );
+      setState("added");
+      setMessage(`${name} added to your cart (${quantity}).`);
+    } catch {
+      setState("idle");
+      setMessage("Your cart could not be saved. Please try again.");
+    }
+  };
+
+  return (
+    <article className={styles.card}>
+      <div className={styles.media} style={{ "--tint": product.tint }}>
+        <Link href={productHref} className={styles.mediaLink} aria-label={name}>
+          {image ? (
+            <SafeImage
+              src={image}
+              alt=""
+              sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 240px"
+              className={styles.cover}
+            />
+          ) : null}
+          <span className={styles.placeholder} aria-hidden="true">
+            <Icon name="image" size={22} />
+          </span>
+        </Link>
+        <div className={styles.badges}>
+          {time != null && <span className={styles.timeBadge}>{relativeTime(time)}</span>}
+          {sale && (
+            <span className={styles.saleBadge}>
+              −{Math.round((1 - price / regularPrice(product)) * 100)}%
             </span>
           )}
-        </Link>
-        <div className={styles.shopMeta}>
-          <Link href={href} className={styles.shopHandle}>
-            @{username}
-          </Link>
-          {shop.categoryName && (
-            <>
-              <span className={styles.metaDivider} aria-hidden="true">
-                ·
-              </span>
-              <span>{shop.categoryName}</span>
-            </>
-          )}
         </div>
-        <p className={styles.shopStats}>
-          {shop.productsCount != null
-            ? `${Number(shop.productsCount).toLocaleString("en")} Products`
-            : `${Number(count).toLocaleString("en")} ${Number(count) === 1 ? "follower" : "followers"}`}
-          {shop.postsCount != null && (
-            <>
-              {" "}
-              <span aria-hidden="true">·</span>{" "}
-              {Number(shop.postsCount).toLocaleString("en")} Posts
-            </>
-          )}
-        </p>
-      </div>
-      <div className={styles.shopActions}>
-        <Link href={href} className={styles.visitLink}>
-          Visit shop
-        </Link>
         <button
           type="button"
-          className={`${styles.followButton}${following ? ` ${styles.isFollowing}` : ""}`}
-          disabled={follow.busy}
-          aria-pressed={following}
-          aria-label={`${label} ${name}${following && !follow.busy && follow.status !== "error" ? "; activate to unfollow" : ""}`}
-          title={following ? `Unfollow ${name}` : `Follow ${name}`}
-          onClick={follow.toggle}
+          className={`${styles.bagButton}${state === "added" ? ` ${styles.bagAdded}` : ""}`}
+          onClick={addToCart}
+          disabled={unavailable}
+          aria-label={unavailable ? `${name} is unavailable` : `Add ${name} to cart`}
+          title={unavailable ? "Unavailable" : state === "added" ? "Added to cart" : "Add to cart"}
         >
-          <Icon
-            name={
-              follow.status === "updating" || follow.status === "error"
-                ? "refresh"
-                : following
-                  ? "check"
-                  : "plus"
-            }
-            size={15}
-            className={follow.status === "updating" ? styles.spinning : ""}
-          />
-          <span className={styles.followText}>
-            <span className={styles.followLabel}>{label}</span>
-            {following && !follow.busy && follow.status !== "error" && (
-              <span className={styles.unfollowLabel} aria-hidden="true">
-                Unfollow
-              </span>
-            )}
-          </span>
+          <Icon name={state === "added" ? "check" : "bag"} size={17} strokeWidth={state === "added" ? 2.4 : 1.8} />
         </button>
       </div>
-      {follow.error && (
-        <p className={styles.followError} role="alert">
-          {follow.error}
+      <div className={styles.cardBody}>
+        <div className={styles.cardShopRow}>
+          <Link href={shopHref} className={styles.cardShop}>
+            <ShopAvatar shop={shop} size="sm" tint={shop.tint} />
+            <span>{shopNameOf(shop)}</span>
+          </Link>
+          <FollowButton shop={shop} follow={follow} compact />
+        </div>
+        <h3 className={styles.cardTitle}>
+          <Link href={productHref} title={name}>
+            {name}
+          </Link>
+        </h3>
+        <p className={styles.cardPrice}>
+          {Number.isFinite(price) && price >= 0 ? money.format(price) : "Price unavailable"}
+          {sale && <del>{money.format(regularPrice(product))}</del>}
+          {unavailable && Number.isFinite(price) && <span className={styles.soldOut}>Sold out</span>}
         </p>
-      )}
+      </div>
+      <span className={styles.srOnly} role="status">
+        {message}
+      </span>
     </article>
   );
 }
 
-function LoadingShops() {
+function SidebarSkeleton() {
   return (
-    <div className={styles.shopList} role="status" aria-busy="true">
-      <span className={styles.srOnly}>Loading your followed shops…</span>
-      {[0, 1, 2, 3].map((index) => (
-        <div className={styles.skeletonRow} key={index} aria-hidden="true">
-          <span className={styles.skeletonAvatar} />
-          <div className={styles.skeletonBody}>
-            <span className={styles.skeletonLine} />
-            <span className={styles.skeletonLine} />
+    <div className={styles.shopList} aria-hidden="true">
+      {[0, 1, 2, 3, 4].map((index) => (
+        <div className={styles.shopSkeleton} key={index}>
+          <span />
+          <div>
+            <i />
+            <i />
           </div>
-          <span className={styles.skeletonAction} />
         </div>
       ))}
     </div>
   );
 }
 
-function CollectionState({ kind, error, onRetry }) {
-  const anonymous = kind === "anonymous";
-  const failed = kind === "error";
-
+function GridSkeleton() {
   return (
-    <div className={styles.collectionState} role={failed ? "alert" : undefined}>
-      <div className={styles.stateArtwork} aria-hidden="true">
-        <span className={styles.stateTileBack}>
-          <Icon name="heart" size={25} />
-        </span>
-        <span className={styles.stateTile}>
-          <Icon
-            name={failed ? "refresh" : anonymous ? "lock" : "shop"}
-            size={36}
-          />
-        </span>
-        <span className={styles.stateSparkle}>
-          <Icon name="sparkle" size={22} />
-        </span>
-      </div>
-      <p className={styles.stateEyebrow}>
-        {failed ? "Let’s try that again" : "A space for your favorites"}
-      </p>
-      <h3>
-        {failed
-          ? "Your shops couldn’t load."
-          : anonymous
-            ? "Your good taste belongs here."
-            : "Every circle starts with a shop."}
-      </h3>
-      <p className={styles.stateDescription}>
-       
-      </p>
-      {failed ? (
-        <button
-          type="button"
-          className={styles.primaryButton}
-          onClick={onRetry}
-        >
-          <Icon name="refresh" size={17} />
-          Try again
-        </button>
-      ) : (
-        <Link
-          href={anonymous ? "/authentication/login" : "/shop"}
-          className={styles.primaryButton}
-        >
-          <Icon name={anonymous ? "lock" : "shop"} size={17} />
-          {anonymous ? "Log in to your account" : "Find your first shop"}
-        </Link>
-      )}
-      {anonymous && (
-        <p className={styles.signupPrompt}>
-          New around here?{" "}
-          <Link href="/authentication/signup">Create an account</Link>
-        </p>
-      )}
+    <div className={styles.grid} role="status" aria-busy="true">
+      <span className={styles.srOnly}>Loading products from shops you follow…</span>
+      {Array.from({ length: 8 }, (_, index) => (
+        <div className={styles.cardSkeleton} key={index} aria-hidden="true">
+          <span />
+          <i />
+          <i />
+          <i />
+        </div>
+      ))}
     </div>
   );
 }
 
-function FollowedShops() {
-  const [page, setPage] = useState(0);
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("default");
-  const [attempt, setAttempt] = useState(0);
+function StateCard({ kind, onRetry }) {
+  const content = {
+    anonymous: {
+      icon: "lock",
+      title: "Log in to see your shops",
+      text: "Follow shops you love and their newest products will show up here.",
+      action: (
+        <Link href="/authentication/login" className={styles.primaryButton}>
+          Log in
+        </Link>
+      ),
+    },
+    empty: {
+      icon: "shop",
+      title: "You're not following any shops yet",
+      text: "Follow a few shops and their latest products will land here first.",
+      action: (
+        <Link href="/shop" className={styles.primaryButton}>
+          Discover shops
+        </Link>
+      ),
+    },
+    error: {
+      icon: "refresh",
+      title: "We couldn't load your feed",
+      text: "Check your connection and try again.",
+      action: (
+        <button type="button" className={styles.primaryButton} onClick={onRetry}>
+          Try again
+        </button>
+      ),
+    },
+    noProducts: {
+      icon: "bag",
+      title: "No products here yet",
+      text: "The shops you follow haven't listed anything that matches.",
+      action: null,
+    },
+  }[kind];
+
+  return (
+    <div className={styles.stateCard} role={kind === "error" ? "alert" : undefined}>
+      <span className={styles.stateIcon}>
+        <Icon name={content.icon} size={26} />
+      </span>
+      <h2>{content.title}</h2>
+      <p>{content.text}</p>
+      {content.action}
+    </div>
+  );
+}
+
+async function loadShopProducts(username, signal) {
+  const products = [];
+  for (let page = 0; page < MAX_PAGES_PER_SHOP; page += 1) {
+    const query = new URLSearchParams({
+      page: String(page),
+      size: String(PRODUCTS_PAGE_SIZE),
+      sort: "newest",
+    });
+    const data = await apiRequest(
+      `/api/shops/${encodeURIComponent(username)}/products?${query}`,
+      { signal },
+    );
+    const list = Array.isArray(data) ? data : data?.content || data?.products || [];
+    products.push(...list);
+    const finished =
+      Array.isArray(data) ||
+      !list.length ||
+      data.last === true ||
+      (Number.isFinite(data.totalPages) && page + 1 >= data.totalPages);
+    if (finished) break;
+  }
+  return products;
+}
+
+async function loadFeed(signal) {
+  const page = await getFollowedShops({ page: 0, size: SHOP_LIMIT, signal });
+  const shops = page.content
+    .filter((shop) => getShopUsername(shop))
+    .map((shop, index) => ({ ...shop, tint: TINTS[index % TINTS.length] }));
+
+  const results = await Promise.allSettled(
+    shops.map((shop) => loadShopProducts(getShopUsername(shop), signal)),
+  );
+
+  const products = [];
+  let failures = 0;
+  results.forEach((result, index) => {
+    if (result.status !== "fulfilled") {
+      failures += 1;
+      return;
+    }
+    result.value.forEach((product, position) => {
+      if (product?.id == null) return;
+      if (product.status && String(product.status).toUpperCase() !== "ACTIVE") return;
+      products.push({
+        ...product,
+        followedShop: shops[index],
+        tint: TINTS[(index + position) % TINTS.length],
+        feedOrder: position,
+      });
+    });
+  });
+
+  if (shops.length && failures === shops.length) {
+    throw new Error("Could not load products from the shops you follow.");
+  }
+
+  return {
+    shops,
+    products,
+    totalShops: page.totalElements ?? shops.length,
+  };
+}
+
+function FollowingFeed({ accountShell }) {
   const [resource, setResource] = useState({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [activeShop, setActiveShop] = useState("all");
+  const [shopQuery, setShopQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState("newest");
+  const [rows, setRows] = useState(ROWS_PER_STEP);
+  const [columns, setColumns] = useState(4);
+  const [gridElement, setGridElement] = useState(null);
+  const [followState, setFollowState] = useState({});
+  const [confirmShop, setConfirmShop] = useState(null);
+  const loadedShops = useRef(new Set());
 
   useEffect(() => {
     const controller = new AbortController();
-    getFollowedShops({ page, signal: controller.signal })
+    loadFeed(controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
-        if (page > 0 && !data.content.length) {
-          setPage(page - 1);
-          return;
-        }
+        loadedShops.current = new Set(
+          data.shops.map((shop) => getShopUsername(shop).toLowerCase()),
+        );
         setResource({ status: "ready", data });
       })
       .catch((error) => {
@@ -307,283 +606,345 @@ function FollowedShops() {
           setResource({ status: "error", error: error.message });
       });
     return () => controller.abort();
-  }, [page, attempt]);
+  }, [attempt]);
 
   useEffect(() => {
-    const refresh = () => {
-      setResource({ status: "loading" });
-      setPage(0);
+    const refresh = (event) => {
+      const username = String(event.detail?.shopUsername || "").toLowerCase();
+      if (username && loadedShops.current.has(username)) {
+        if (typeof event.detail?.following === "boolean") {
+          setFollowState((current) => ({
+            ...current,
+            [username]: { ...current[username], following: event.detail.following },
+          }));
+        }
+        return;
+      }
       setAttempt((value) => value + 1);
     };
     window.addEventListener(FOLLOW_CHANGE_EVENT, refresh);
     return () => window.removeEventListener(FOLLOW_CHANGE_EVENT, refresh);
   }, []);
 
-  const changePage = (next) => {
-    setQuery("");
-    setResource({ status: "loading" });
-    setPage(next);
+  useEffect(() => {
+    if (!gridElement) return;
+    const measure = () => {
+      const count = getComputedStyle(gridElement)
+        .gridTemplateColumns.split(" ")
+        .filter(Boolean).length;
+      if (count > 0) setColumns(count);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(gridElement);
+    return () => observer.disconnect();
+  }, [gridElement]);
+
+  const toggleFollow = async (shop) => {
+    const username = getShopUsername(shop);
+    const key = username.toLowerCase();
+    const current = followState[key] || { following: true };
+    if (current.busy) return false;
+    const next = !current.following;
+    setFollowState((state) => ({
+      ...state,
+      [key]: { following: current.following, busy: true, error: "" },
+    }));
+    try {
+      await setShopFollowing(username, next);
+      setFollowState((state) => ({
+        ...state,
+        [key]: { following: next, busy: false, error: "" },
+      }));
+      return true;
+    } catch (error) {
+      const message = error.message || "Could not update. Try again.";
+      setFollowState((state) => ({
+        ...state,
+        [key]: { following: current.following, busy: false, error: message },
+      }));
+      return message;
+    }
   };
+
+  const follow = {
+    get: (username) => followState[String(username).toLowerCase()],
+    toggle: (shop) => {
+      const state = followState[getShopUsername(shop).toLowerCase()];
+      if (state?.busy) return;
+      if (state?.following ?? true) setConfirmShop(shop);
+      else toggleFollow(shop);
+    },
+  };
+
+  const resetRows = () => setRows(ROWS_PER_STEP);
+
   const retry = () => {
     setResource({ status: "loading" });
     setAttempt((value) => value + 1);
   };
-  const keyword = query.trim().toLowerCase();
-  const shops =
-    resource.data?.content.filter((shop) =>
-      [shop.shopName, shop.shopname, getShopUsername(shop)].some((value) =>
-        String(value || "")
-          .toLowerCase()
-          .includes(keyword),
-      ),
-    ) || [];
-  if (sort === "name")
-    shops.sort((a, b) =>
-      (a.shopName || a.shopname || getShopUsername(a)).localeCompare(
-        b.shopName || b.shopname || getShopUsername(b),
-      ),
-    );
-  if (sort === "followers")
-    shops.sort(
-      (a, b) => Number(b.followersCount || 0) - Number(a.followersCount || 0),
-    );
+
+  const shops = useMemo(() => resource.data?.shops || [], [resource.data]);
+  const allProducts = useMemo(() => resource.data?.products || [], [resource.data]);
+  const hasDates = allProducts.some((product) => addedAt(product) != null);
+
+  const countFor = (username) =>
+    allProducts.filter(
+      (product) =>
+        (username === "all" || getShopUsername(product.followedShop) === username) &&
+        (hasDates ? isThisWeek(product) : true),
+    ).length;
+
+  const visibleShops = shops.filter((shop) =>
+    [shopNameOf(shop), getShopUsername(shop), shop.categoryName]
+      .some((value) => String(value || "").toLowerCase().includes(shopQuery.trim().toLowerCase())),
+  );
+
+  const products = useMemo(() => {
+    const today = startOfToday();
+    const list = allProducts.filter((product) => {
+      if (activeShop !== "all" && getShopUsername(product.followedShop) !== activeShop) return false;
+      if (filter === "today") return (addedAt(product) ?? 0) >= today;
+      if (filter === "week") return isThisWeek(product);
+      if (filter === "sale") return isOnSale(product);
+      return true;
+    });
+    const newest = (a, b) =>
+      (addedAt(b) ?? 0) - (addedAt(a) ?? 0) ||
+      (Number(b.id) || 0) - (Number(a.id) || 0) ||
+      a.feedOrder - b.feedOrder;
+    return list.sort((a, b) => {
+      if (sort === "price_asc") return (priceOf(a) || 0) - (priceOf(b) || 0) || newest(a, b);
+      if (sort === "price_desc") return (priceOf(b) || 0) - (priceOf(a) || 0) || newest(a, b);
+      return newest(a, b);
+    });
+  }, [allProducts, activeShop, filter, sort]);
+
+  const visibleProducts = products.slice(0, rows * columns);
+  const selectShop = (username) => {
+    setActiveShop(username);
+    resetRows();
+  };
+  const selectedShop = shops.find((shop) => getShopUsername(shop) === activeShop);
+  const filters = [
+    { id: "all", label: "All" },
+    ...(hasDates
+      ? [
+          { id: "today", label: "Today" },
+          { id: "week", label: "This week" },
+        ]
+      : []),
+    { id: "sale", label: "On sale" },
+  ];
+
+  const ready = resource.status === "ready";
+  const weekCount = countFor("all");
+  const subtitle = !ready
+    ? "Catching up with your favorite shops…"
+    : !shops.length
+      ? "Follow shops to build your personal feed."
+      : hasDates
+        ? `${weekCount} new ${weekCount === 1 ? "product" : "products"} this week from ${shops.length} ${shops.length === 1 ? "shop" : "shops"}`
+        : `${allProducts.length} ${allProducts.length === 1 ? "product" : "products"} from ${shops.length} ${shops.length === 1 ? "shop" : "shops"}`;
 
   return (
-    <CollectionLayout
-      count={resource.data?.totalElements}
-      pageCount={resource.data?.content.length}
-      sort={sort}
-      onSort={setSort}
-    >
-      <h2 id="followed-shops-heading" className={styles.srOnly}>
-        Your followed shops
-      </h2>
-      {resource.status === "loading" ? (
-        <LoadingShops />
-      ) : resource.status === "error" ? (
-        <CollectionState kind="error" error={resource.error} onRetry={retry} />
-      ) : !resource.data.content.length ? (
-        <CollectionState kind="empty" />
-      ) : (
-        <>
-          <div className={styles.listToolbar}>
-            <label className={styles.searchField}>
-              <Icon name="search" size={18} />
-              <span className={styles.srOnly}>Search shops on this page</span>
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search shops on this page"
-              />
-              {query && (
+    <div className={styles.layout}>
+      <aside className={styles.sidebar} aria-label="Shops you follow">
+        <div className={styles.sideHead}>
+          <h2>Your shops</h2>
+          {ready && <span>{resource.data.totalShops} following</span>}
+        </div>
+        <label className={styles.shopSearch}>
+          <Icon name="search" size={16} />
+          <span className={styles.srOnly}>Find a shop</span>
+          <input
+            type="search"
+            placeholder="Find a shop"
+            value={shopQuery}
+            onChange={(event) => setShopQuery(event.target.value)}
+            disabled={!ready || !shops.length}
+          />
+          {shopQuery && (
+            <button type="button" onClick={() => setShopQuery("")} aria-label="Clear shop search">
+              <Icon name="close" size={14} />
+            </button>
+          )}
+        </label>
+
+        {resource.status === "loading" ? (
+          <SidebarSkeleton />
+        ) : ready && shops.length ? (
+          <ul className={styles.shopList}>
+            {!shopQuery && (
+              <li className={`${styles.shopRow} ${styles.allRow}${activeShop === "all" ? ` ${styles.shopActive}` : ""}`}>
                 <button
                   type="button"
-                  onClick={() => setQuery("")}
-                  aria-label="Clear shop search"
+                  className={`${styles.shopItem} ${styles.allItem}`}
+                  aria-pressed={activeShop === "all"}
+                  onClick={() => selectShop("all")}
                 >
-                  <Icon name="close" size={16} />
+                  <span className={styles.allIcon}>
+                    <Icon name="grid" size={17} />
+                  </span>
+                  <span className={styles.shopText}>
+                    <strong>All shops</strong>
+                  </span>
+                  <span className={styles.allCount}>
+                    {weekCount} {hasDates ? "new" : "items"}
+                  </span>
                 </button>
-              )}
+              </li>
+            )}
+            {visibleShops.map((shop) => {
+              const username = getShopUsername(shop);
+              const count = countFor(username);
+              const active = activeShop === username;
+              return (
+                <li
+                  key={shop.shopId ?? username}
+                  className={`${styles.shopRow}${active ? ` ${styles.shopActive}` : ""}`}
+                >
+                  <button
+                    type="button"
+                    className={styles.shopItem}
+                    aria-pressed={active}
+                    onClick={() => selectShop(active ? "all" : username)}
+                  >
+                    <span className={styles.avatarWrap}>
+                      <ShopAvatar shop={shop} tint={shop.tint} />
+                      {count > 0 && (
+                        <span
+                          className={styles.countBadge}
+                          aria-label={`${count} ${hasDates ? "new products" : "products"}`}
+                        >
+                          {count > 99 ? "99+" : count}
+                        </span>
+                      )}
+                    </span>
+                    <span className={styles.shopText}>
+                      <strong>{shopNameOf(shop)}</strong>
+                      <small>{shop.categoryName || `@${username}`}</small>
+                    </span>
+                  </button>
+                  <FollowButton shop={shop} follow={follow} compact />
+                </li>
+              );
+            })}
+            {!visibleShops.length && <li className={styles.noShop}>No shop matches “{shopQuery}”.</li>}
+          </ul>
+        ) : null}
+
+        <Link href="/shop" className={styles.discover}>
+          <Icon name="plus" size={14} strokeWidth={2.2} />
+          Discover more shops
+        </Link>
+      </aside>
+
+      <section className={styles.feed} aria-labelledby="following-title">
+        <header className={styles.feedHead}>
+          <h1 id="following-title">
+            {selectedShop ? `Fresh from ${shopNameOf(selectedShop)}` : "Fresh from shops you follow"}
+          </h1>
+          <p>{subtitle}</p>
+        </header>
+
+        {ready && allProducts.length > 0 && (
+          <div className={styles.toolbar}>
+            <div className={styles.filters} role="group" aria-label="Filter products">
+              {filters.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={filter === item.id ? styles.filterActive : ""}
+                  aria-pressed={filter === item.id}
+                  onClick={() => {
+                    setFilter(item.id);
+                    resetRows();
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <label className={styles.sort}>
+              <span>Sort</span>
+              <select
+                value={sort}
+                onChange={(event) => {
+                  setSort(event.target.value);
+                  resetRows();
+                }}
+              >
+                <option value="newest">Newest first</option>
+                <option value="price_asc">Price: low to high</option>
+                <option value="price_desc">Price: high to low</option>
+              </select>
             </label>
           </div>
-          {shops.length ? (
-            <ul className={styles.shopList} aria-label="Followed shops">
-              {shops.map((shop) => (
-                <li key={shop.shopId ?? getShopUsername(shop)}>
-                  <FollowedShop shop={shop} />
-                </li>
+        )}
+
+        {resource.status === "loading" ? (
+          <GridSkeleton />
+        ) : resource.status === "error" ? (
+          <StateCard kind="error" onRetry={retry} />
+        ) : !shops.length ? (
+          <StateCard kind="empty" />
+        ) : !products.length ? (
+          <div className={styles.noMatch}>
+            <StateCard kind="noProducts" />
+            {(filter !== "all" || activeShop !== "all") && (
+              <button
+                type="button"
+                className={styles.resetButton}
+                onClick={() => {
+                  setFilter("all");
+                  selectShop("all");
+                }}
+              >
+                Show everything
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className={styles.grid} ref={setGridElement}>
+              {visibleProducts.map((product) => (
+                <ProductCard
+                  key={`${getShopUsername(product.followedShop)}-${product.id}`}
+                  product={product}
+                  accountShell={accountShell}
+                  follow={follow}
+                />
               ))}
-            </ul>
-          ) : (
-            <div className={styles.noResults} role="status">
-              <Icon name="search" size={28} />
-              <h3>No shops found</h3>
-              <p>Try another name or username on this page.</p>
-              <button type="button" onClick={() => setQuery("")}>
-                Clear search
-              </button>
             </div>
-          )}
-          {resource.data.totalPages > 1 && (
-            <nav className={styles.pagination} aria-label="Followed shop pages">
-              <button
-                type="button"
-                className={styles.pageButton}
-                disabled={page === 0}
-                onClick={() => changePage(page - 1)}
-              >
-                Previous
-              </button>
-              <span>
-                Page <strong>{page + 1}</strong> of {resource.data.totalPages}
-              </span>
-              <button
-                type="button"
-                className={styles.pageButton}
-                disabled={
-                  resource.data.last || page + 1 >= resource.data.totalPages
-                }
-                onClick={() => changePage(page + 1)}
-              >
-                Next
-              </button>
-            </nav>
-          )}
-         
-        </>
-      )}
-    </CollectionLayout>
-  );
-}
-
-// Supply the endpoint's shop array here when recommendations are available.
-export function SuggestedShops({ shops = [] }) {
-  return (
-    <section
-      className={styles.suggested}
-      aria-labelledby="suggested-shops-heading"
-    >
-      <div className={styles.sideHeading}>
-        <h2 id="suggested-shops-heading">Suggested Shops</h2>
-        <Link href="/shop">Explore all</Link>
-      </div>
-      {shops.length ? (
-        <ul className={styles.suggestedList}>
-          {shops.map((shop) => (
-            <li key={shop.shopId ?? getShopUsername(shop)}>
-              <SuggestedShop shop={shop} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className={styles.suggestedEmpty}>
-          <span>
-            <Icon name="shop" size={26} />
-          </span>
-          
-          <Link href="/shop">Discover shops</Link>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function SuggestedShop({ shop }) {
-  const username = getShopUsername(shop);
-  const follow = useShopFollow(username);
-  const name = shop.shopName || shop.shopname || username;
-  return (
-    <div className={styles.suggestedRow}>
-      <Link
-        href={`/shops/${encodeURIComponent(username)}`}
-        className={styles.suggestedAvatar}
-      >
-        <span aria-hidden="true">{name.charAt(0)}</span>
-        <ShopImage
-          src={shop.logoUrl}
-          sizes="38px"
-          className={styles.logoImage}
+            <div className={styles.more}>
+              <p>
+                Showing {visibleProducts.length} of {products.length}{" "}
+                {products.length === 1 ? "product" : "products"}
+              </p>
+              {visibleProducts.length < products.length && (
+                <button
+                  type="button"
+                  className={styles.moreButton}
+                  onClick={() => setRows((value) => value + ROWS_PER_STEP)}
+                >
+                  Show more
+                  <Icon name="chevronDown" size={16} strokeWidth={2} />
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+      {confirmShop && (
+        <UnfollowDialog
+          shop={confirmShop}
+          onCancel={() => setConfirmShop(null)}
+          onConfirm={() => toggleFollow(confirmShop)}
+          onDone={() => setConfirmShop(null)}
         />
-        <span className={styles.srOnly}>{name}</span>
-      </Link>
-      <div className={styles.suggestedInfo}>
-        <Link href={`/shops/${encodeURIComponent(username)}`}>{name}</Link>
-        <p>{shop.categoryName || `@${username}`}</p>
-      </div>
-      <button
-        type="button"
-        className={styles.suggestedFollow}
-        disabled={follow.busy}
-        aria-pressed={follow.following}
-        onClick={follow.toggle}
-      >
-        <Icon name={follow.following ? "check" : "plus"} size={12} />
-        {follow.status === "updating"
-          ? "Updating"
-          : follow.status === "error"
-            ? "Retry"
-            : follow.following
-              ? "Following"
-              : "Follow"}
-      </button>
-      {follow.error && (
-        <p className={styles.followError} role="alert">
-          {follow.error}
-        </p>
       )}
     </div>
-  );
-}
-
-function CollectionLayout({
-  count,
-  pageCount,
-  sort = "default",
-  onSort,
-  children,
-}) {
-  return (
-    <>
-      {/* <nav className={styles.tabs} aria-label="Following navigation">
-        <span className={styles.activeTab} aria-current="page">
-          <Icon name="shop" size={17} />
-          Following Shops{count != null && ` (${count.toLocaleString("en")})`}
-        </span>
-        <Link href="/">
-          <Icon name="bell" size={17} />
-          Discover updates
-        </Link>
-      </nav> */}
-      <div className={styles.workspace}>
-        <section
-          className={styles.library}
-          aria-labelledby="followed-shops-heading"
-        >
-          {children}
-        </section>
-        <aside
-          className={styles.sidebar}
-          aria-label="Following overview and suggestions"
-        >
-          <label className={styles.sortControl}>
-            <span className={styles.srOnly}>Sort shops on this page</span>
-            <select
-              value={sort}
-              onChange={(event) => onSort?.(event.target.value)}
-              disabled={!onSort}
-              title="Sort the shops on the current page"
-            >
-              <option value="default">Sort: Default order</option>
-              <option value="name">Sort: Name A–Z</option>
-              <option value="followers">Sort: Most followers</option>
-            </select>
-            <Icon name="chevron" size={16} />
-          </label>
-          <section className={styles.overview}>
-            <h2>
-              <Icon name="shop" size={19} />
-              Following Overview
-            </h2>
-            <div className={styles.overviewStats}>
-              <div>
-                <strong>
-                  {count != null ? count.toLocaleString("en") : "—"}
-                </strong>
-                <span>Following Shops</span>
-              </div>
-              <div>
-                <strong>
-                  {pageCount != null ? pageCount.toLocaleString("en") : "—"}
-                </strong>
-                <span>On this page</span>
-              </div>
-            </div>
-          </section>
-          <SuggestedShops />
-        </aside>
-      </div>
-    </>
   );
 }
 
@@ -591,36 +952,21 @@ export default function Following({ accountShell = false }) {
   const session = useAccountSession();
 
   return (
-    <main
-      className={`${styles.page}${accountShell ? ` ${styles.accountPage}` : ""}`}
-    >
+    <main className={`${styles.page}${accountShell ? ` ${styles.accountPage}` : ""}`}>
       <div className={styles.shell}>
-        
-        <header className={styles.header}>
-          <div>
-            <h1>Following</h1>
-            <p className={styles.description}>
-              Keep up with the shops you love. Find your next favorite.
-            </p>
-          </div>
-          <Link href="/shop" className={styles.browseButton}>
-            <Icon name="plus" size={17} />
-            Find more favorites
-          </Link>
-        </header>
         {session.status === "authenticated" ? (
-          <FollowedShops key={session.sessionKey} />
+          <FollowingFeed key={session.sessionKey} accountShell={accountShell} />
+        ) : session.status === "loading" ? (
+          <div className={styles.layout}>
+            <aside className={styles.sidebar}>
+              <SidebarSkeleton />
+            </aside>
+            <section className={styles.feed}>
+              <GridSkeleton />
+            </section>
+          </div>
         ) : (
-          <CollectionLayout>
-            <h2 id="followed-shops-heading" className={styles.srOnly}>
-              Your followed shops
-            </h2>
-            {session.status === "loading" ? (
-              <LoadingShops />
-            ) : (
-              <CollectionState kind="anonymous" />
-            )}
-          </CollectionLayout>
+          <StateCard kind="anonymous" />
         )}
       </div>
     </main>
