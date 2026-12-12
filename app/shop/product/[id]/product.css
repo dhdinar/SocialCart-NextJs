@@ -51,6 +51,9 @@
 .pd-quantity input::-webkit-inner-spin-button, .pd-quantity input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .pd-add-button { flex: 1; gap: 10px; min-height: 50px; border-radius: 8px; transition: background .2s, box-shadow .2s; }
 .pd-add-button:hover:not(:disabled) { background: var(--theme-accent-hover); box-shadow: var(--theme-shadow); }
+.pd-save-button { display: inline-flex; flex: 0 0 50px; align-items: center; justify-content: center; height: 50px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-background); color: var(--theme-dark); cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.pd-save-button:hover:not(:disabled) { background: var(--theme-accent-soft); }
+.pd-save-button.is-saved { border-color: var(--theme-accent-hover); color: var(--theme-accent-hover); }
 .product-detail-page button:disabled { opacity: .45; cursor: not-allowed; }
 .pd-cart-message { margin: 0; color: var(--theme-accent-hover); font-size: 12px; line-height: 1.5; }
 .pd-cart-message:not(:empty) { margin-top: 12px; }
@@ -120,4 +123,11 @@
   .pd-quantity { flex-basis: 108px; }
   .pd-add-button { padding-inline: 10px; }
   .pd-community-label { display: none; }
+}
+
+.pd-similar { margin-top: 64px; padding-top: 46px; border-top: 1px solid var(--theme-border-muted); }
+.pd-similar h2 { margin: 0 0 20px; }
+.pd-similar .product-card h3 { margin: 4px 0 8px; font-size: 14px; line-height: 1.35; }
+@media (max-width: 600px) {
+  .pd-similar { margin-top: 36px; padding-top: 28px; }
 }

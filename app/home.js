@@ -91,7 +91,11 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
-    apiRequest(`${API_ENDPOINTS.feed}?filter=${filter}`)
+    // "For you" is ranked per user by the recommendation service; the other tabs stay chronological.
+    const endpoint = filter === "for-you"
+      ? `${API_ENDPOINTS.recommendedPosts}?limit=50`
+      : `${API_ENDPOINTS.feed}?filter=${filter}`;
+    apiRequest(endpoint)
       .then((data) => {
         if (!active) return;
         const nextPosts = Array.isArray(data) ? data : data.posts || [];

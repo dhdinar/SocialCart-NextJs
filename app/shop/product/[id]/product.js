@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { API_ENDPOINTS, apiRequest } from "../../../lib/api";
+import { API_ENDPOINTS, apiRequest, getToken } from "../../../lib/api";
 import {
   formatCategoryPath,
   fetchCategoryHierarchy,
@@ -23,6 +23,7 @@ function Icon({ name, ...props }) {
     check: <path d="m5 12 4 4L19 6" />,
     image: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1" /><path d="m3 17 6-6 4 4 3-3 5 5" /></>,
     shop: <><path d="M3 10h18l-2-7H5l-2 7ZM5 10v11h14V10" /><path d="M9 21v-7h6v7" /></>,
+    heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />,
   };
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name]}</svg>;
 }
@@ -93,6 +94,44 @@ export default function Product({ accountShell = false }) {
   const [quantity, setQuantity] = useState(1);
   const [cartMessage, setCartMessage] = useState("");
   const [shopUsername, setShopUsername] = useState("");
+  // Each value remembers the product it belongs to, so navigating to another product starts clean.
+  const [savedState, setSavedState] = useState({ id: null, saved: false, message: "" });
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [similarState, setSimilarState] = useState({ id: null, products: [] });
+  const saved = savedState.id === id && savedState.saved;
+  const saveMessage = savedState.id === id ? savedState.message : "";
+  const similar = similarState.id === id ? similarState.products : [];
+
+  useEffect(() => {
+    if (!id) return undefined;
+    let active = true;
+    apiRequest(`${API_ENDPOINTS.similarProducts(id)}?limit=6`)
+      .then((data) => { if (active) setSimilarState({ id, products: Array.isArray(data?.products) ? data.products : [] }); })
+      .catch(() => {});
+    if (getToken()) {
+      apiRequest(API_ENDPOINTS.savedProduct(id))
+        .then((data) => { if (active) setSavedState({ id, saved: Boolean(data?.saved), message: "" }); })
+        .catch(() => {});
+    }
+    return () => { active = false; };
+  }, [id]);
+
+  const toggleSaved = async () => {
+    if (!getToken()) {
+      setSavedState({ id, saved: false, message: "Sign in to save products for later." });
+      return;
+    }
+    setSaveBusy(true);
+    try {
+      const data = await apiRequest(API_ENDPOINTS.savedProduct(id), { method: "POST" });
+      const nowSaved = Boolean(data?.saved);
+      setSavedState({ id, saved: nowSaved, message: nowSaved ? "Saved. Find it any time under Saved." : "Removed from your saved items." });
+    } catch (cause) {
+      setSavedState((current) => ({ id, saved: current.id === id && current.saved, message: getErrorMessage(cause, "Could not update your saved items.") }));
+    } finally {
+      setSaveBusy(false);
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -249,8 +288,9 @@ export default function Product({ accountShell = false }) {
               <div className="pd-buy-row">
                 <div className="pd-quantity"><button type="button" aria-label="Decrease quantity" onClick={() => { setQuantity((value) => value - 1); setCartMessage(""); }} disabled={quantity <= 1 || stockQuantity <= 0}>−</button><input id="product-quantity" type="number" min="1" max={Math.max(1, stockQuantity)} value={quantity} disabled={stockQuantity <= 0} onChange={(event) => { setQuantity(Math.max(1, Math.min(stockQuantity, Number(event.target.value) || 1))); setCartMessage(""); }} /><button type="button" aria-label="Increase quantity" onClick={() => { setQuantity((value) => value + 1); setCartMessage(""); }} disabled={quantity >= stockQuantity}>+</button></div>
                 <button type="button" className="commerce-button pd-add-button" onClick={addToCart} disabled={stockQuantity <= 0}><Icon name="bag" />{stockQuantity > 0 ? "Add to cart" : "Out of stock"}</button>
+                <button type="button" className={`pd-save-button${saved ? " is-saved" : ""}`} onClick={toggleSaved} disabled={saveBusy} aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save for later"}><Icon name="heart" fill={saved ? "currentColor" : "none"} /></button>
               </div>
-              <p className="pd-cart-message" role="status">{cartMessage}</p>
+              <p className="pd-cart-message" role="status">{saveMessage || cartMessage}</p>
               <Link href="/cart" className="pd-cart-link">View your cart <Icon name="arrow" width="14" height="14" /></Link>
             </div>
 
@@ -269,6 +309,33 @@ export default function Product({ accountShell = false }) {
             <div className="pd-review-footer"><span>A little feedback goes a long way.</span><button type="submit" className="commerce-button" disabled={isSubmitting}>{isSubmitting ? "Posting..." : "Post review"}<Icon name="arrow" width="15" height="15" /></button></div>
           </form>
         </section>
+
+        {similar.length > 0 && (
+          <section className="pd-similar" aria-labelledby="similar-title">
+            <h2 id="similar-title">You may also like</h2>
+            <div className="product-grid">
+              {similar.map((item) => {
+                const href = accountShell ? accountHref(`/shop/product/${item.id}`) : `/shop/product/${item.id}`;
+                const itemSale = item.discountPrice != null && Number(item.discountPrice) < Number(item.price);
+                return (
+                  <article className="product-card" key={item.id}>
+                    <Link href={href}>
+                      {item.image ? <img className="product-card-image" src={item.image} alt={item.name} /> : <div className="product-card-image pd-image-placeholder"><Icon name="image" /></div>}
+                      <div className="product-card-content">
+                        <span className="product-shop">{item.shop}</span>
+                        <h3>{item.name}</h3>
+                        <div className="product-meta">
+                          <span>{formatPrice(itemSale ? item.discountPrice : item.price)}</span>
+                          {Number(item.rating) > 0 && <span className="product-rating">★ {Number(item.rating).toFixed(1)}</span>}
+                        </div>
+                      </div>
+                    </Link>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </div>
     </main>
   );

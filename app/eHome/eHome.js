@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { API_ENDPOINTS, apiRequest } from "../lib/api";
+import { API_ENDPOINTS, apiRequest, getToken } from "../lib/api";
 import {
   fetchCategoryHierarchy,
   getCategoryParentId,
@@ -562,6 +562,7 @@ export default function EHome() {
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [notice, setNotice] = useState({ id: "", message: "" });
+  const [recommended, setRecommended] = useState({ products: [], personal: false });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -598,6 +599,16 @@ export default function EHome() {
           setShops(asArray(data, data?.shops, data?.content, data?.data));
       })
       .catch(() => { });
+    // Personal picks with a JWT, trending products for guests. Optional: the page works without it.
+    const personal = Boolean(getToken());
+    apiRequest(`${API_ENDPOINTS.recommendedProducts}?limit=12`, { signal })
+      .then((data) => {
+        if (!controller.signal.aborted)
+          setRecommended({ products: getProducts(data).filter((product) => product.id != null), personal });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setRecommended({ products: [], personal });
+      });
     // This new merchandising endpoint is optional until the backend is implemented.
     apiRequest(API_ENDPOINTS.storefrontHome, { signal })
       .then((data) => {
@@ -1206,6 +1217,30 @@ export default function EHome() {
                     )}
                   </div>
                 </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {!query && recommended.products.length > 0 && (
+          <section
+            className="eh-products-section eh-recommended-section"
+            aria-labelledby="eh-recommended-title"
+          >
+            <div className="eh-section-heading">
+              <h2 id="eh-recommended-title">
+                {recommended.personal ? "Picked for you" : "Trending now"}
+              </h2>
+            </div>
+            <div className="eh-product-grid">
+              {recommended.products.map((product) => (
+                <ProductCard
+                  key={`rec-${product.id}`}
+                  product={product}
+                  onAdd={addToCart}
+                  onShop={exploreShop}
+                  added={notice.id === String(product.id)}
+                />
               ))}
             </div>
           </section>
