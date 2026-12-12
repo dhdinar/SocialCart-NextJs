@@ -67,6 +67,7 @@ Validation errors (`400`) also include per-field messages:
 | GET | `/api/admin/badges` | 🆕 | sidebar |
 | GET | `/api/admin/dashboard?range=` | 🆕 | Dashboard |
 | GET | `/api/admin/users` | 🆕 | Users |
+| POST | `/api/admin/users` (create an admin) | ✅ | Users |
 | GET | `/api/admin/users/counts` | 🆕 | Users |
 | GET | `/api/admin/users/{id}` | 🆕 | Users |
 | PATCH | `/api/admin/users/{id}/role` | 🆕 | Users |
@@ -280,6 +281,22 @@ Entity: `User { id, username, email, password, enabled, roles }`, plus `createdA
 - `postsCount` = `postRepository.countByAuthor_Id`; `followingCount` = `followRepository.countByUser_Id`.
 - `shop*` come from the `Shop` whose `user` is this user.
 - **Never** return `password`.
+
+### `POST /api/admin/users` ✅
+
+The **Add admin** button on the Users page. Creates a new account with the `ADMIN` role.
+
+**Request**
+```json
+{ "username": "rafi", "email": "rafi@socialcart.shop", "password": "at-least-8-chars" }
+```
+- `username`: 3–50 letters, numbers, `.`, `-` or `_`. `password`: 8–72 characters (BCrypt limit).
+- `400` with `{ "message": "Invalid admin account", "errors": { "email": "must be a valid email" } }`.
+- `409` when the username or email already exists.
+- Writes an `ADMIN_CREATED` audit row.
+- `/auth/register` refuses `role: "ADMIN"` (403), so this endpoint is the only way to add admins. The first admin is inserted by hand in MySQL.
+
+**Response 201** — the new user row.
 
 ### `GET /api/admin/users/counts` 🆕
 ```json

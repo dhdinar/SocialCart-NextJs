@@ -3,6 +3,8 @@ export const API_BASE_URL =
 
 export const API_ENDPOINTS = {
   aiChat: "/api/ai/chat",
+  aiConversations: "/api/ai/conversations",
+  aiConversation: (id) => `/api/ai/conversations/${encodeURIComponent(id)}`,
   login: "/auth/login",
   register: "/auth/register",
   shopRegister: "/auth/shop",

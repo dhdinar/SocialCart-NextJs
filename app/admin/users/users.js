@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "../../lib/api";
 import useAccountSession from "../../components/account/useAccountSession";
 import { ADMIN_API, useAdminList, useAdminRecord } from "../_lib/adminApi";
-import { matchesFlag, matchesSearch, removeDemo, updateDemo } from "../_lib/demoData";
+import { addDemo, getDemoCollection, matchesFlag, matchesSearch, removeDemo, updateDemo } from "../_lib/demoData";
 import { useAdminAction, useAdminFeedback } from "../_components/AdminFeedback";
 import {
   AdminIcon, Avatar, DataTable, DemoNotice, DetailList, Drawer, DrawerSection, EmptyState, ErrorState,
@@ -49,6 +49,110 @@ const ROLE_OPTIONS = [
   { value: "SHOP", label: "Seller (SHOP)" },
   { value: "ADMIN", label: "Administrator (ADMIN)" },
 ];
+
+const EMPTY_ADMIN = { username: "", email: "", password: "", confirm: "" };
+
+/* Client-side checks; the backend repeats them and answers with { message, errors }. */
+function validateAdmin(form) {
+  const errors = {};
+  if (!/^[A-Za-z0-9._-]{3,50}$/.test(form.username.trim())) errors.username = "3–50 letters, numbers, dots, dashes or underscores.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errors.email = "Enter a valid email.";
+  if (form.password.length < 8) errors.password = "At least 8 characters.";
+  else if (form.password.length > 72) errors.password = "At most 72 characters.";
+  if (form.confirm !== form.password) errors.confirm = "Passwords don't match.";
+  return errors;
+}
+
+function AddAdminDialog({ source, onClose, onCreated }) {
+  const run = useAdminAction();
+  const [form, setForm] = useState(EMPTY_ADMIN);
+  const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
+  const firstFieldRef = useRef(null);
+
+  useEffect(() => {
+    firstFieldRef.current?.focus();
+    const onKey = (event) => {
+      if (event.key === "Escape" && !busy) onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [busy, onClose]);
+
+  const update = (field) => (event) => {
+    setForm((current) => ({ ...current, [field]: event.target.value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const found = validateAdmin(form);
+    setErrors(found);
+    if (Object.keys(found).length) return;
+
+    const body = { username: form.username.trim(), email: form.email.trim(), password: form.password };
+    setBusy(true);
+    const created = await run({
+      source,
+      request: async () => {
+        try {
+          return await apiRequest(ADMIN_API.users, { method: "POST", body: JSON.stringify(body) });
+        } catch (cause) {
+          const fieldErrors = cause?.data?.errors;
+          if (fieldErrors && typeof fieldErrors === "object") setErrors(fieldErrors);
+          throw cause;
+        }
+      },
+      demo: () => {
+        if (getDemoCollection("users").some((user) => user.username === body.username)) {
+          throw new Error("Username is already taken");
+        }
+        return addDemo("users", { username: body.username, email: body.email, enabled: true, role: "ADMIN", roles: ["ADMIN"] });
+      },
+      success: `${body.username} is now an administrator.`,
+      failure: "The admin account could not be created.",
+    });
+    setBusy(false);
+    if (created) onCreated();
+  };
+
+  const field = (name, label, props = {}) => (
+    <label className="adm-field">
+      <span>{label}</span>
+      <input
+        ref={name === "username" ? firstFieldRef : undefined}
+        value={form[name]}
+        onChange={update(name)}
+        aria-invalid={errors[name] ? "true" : undefined}
+        disabled={busy}
+        required
+        {...props}
+      />
+      {errors[name] && <small style={{ color: "var(--bad-text)" }}>{errors[name]}</small>}
+    </label>
+  );
+
+  return (
+    <div className="adm-modal-layer">
+      <button type="button" className="adm-modal-backdrop" aria-label="Cancel" onClick={() => !busy && onClose()} />
+      <form className="adm-modal" role="dialog" aria-modal="true" aria-labelledby="add-admin-title" onSubmit={submit} noValidate>
+        <span className="adm-modal-icon"><AdminIcon name="shield" size={20} /></span>
+        <h2 id="add-admin-title">Add an administrator</h2>
+        <p>Admins can see and change everything on SocialCart, including other accounts. Share the password with them privately.</p>
+        {field("username", "Username", { autoComplete: "off", maxLength: 50 })}
+        {field("email", "Email", { type: "email", autoComplete: "off" })}
+        {field("password", "Password", { type: "password", autoComplete: "new-password", maxLength: 72 })}
+        {field("confirm", "Confirm password", { type: "password", autoComplete: "new-password", maxLength: 72 })}
+        <div className="adm-modal-actions">
+          <button type="button" className="adm-btn adm-btn-ghost" onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="submit" className="adm-btn adm-btn-primary" disabled={busy}>
+            {busy ? "Creating…" : "Create admin"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
 
 function UserDrawer({ row, source, currentUsername, onClose, onChanged }) {
   const { confirm } = useAdminFeedback();
@@ -240,6 +344,7 @@ export default function Users({ initialRole, initialEnabled, initialSearch }) {
   });
   const list = useAdminList(LIST, query);
   const [selected, setSelected] = useState(null);
+  const [addingAdmin, setAddingAdmin] = useState(false);
 
   const columns = [
     { key: "user", label: "User", render: (user) => <Identity name={user.username} subtitle={user.email} /> },
@@ -260,6 +365,11 @@ export default function Users({ initialRole, initialEnabled, initialSearch }) {
         eyebrow="Community"
         title="Users"
         description="Every buyer, seller and admin account. Change roles, disable abusive accounts, or remove them."
+        actions={(
+          <button type="button" className="adm-btn adm-btn-primary" onClick={() => setAddingAdmin(true)}>
+            <AdminIcon name="plus" size={16} /> Add admin
+          </button>
+        )}
       />
       <DemoNotice source={list.source} error={list.error} onRetry={list.reload} />
       <StatusTabs tabs={ROLE_TABS} value={query.role} counts={list.counts} onChange={(value) => setFilter("role", value)} label="Filter by role" />
@@ -281,6 +391,17 @@ export default function Users({ initialRole, initialEnabled, initialSearch }) {
         />
       )}
       <Pagination page={list.page} onPage={setPage} onSize={setSize} />
+      {addingAdmin && (
+        <AddAdminDialog
+          source={list.source}
+          onClose={() => setAddingAdmin(false)}
+          onCreated={() => {
+            setAddingAdmin(false);
+            if (query.role !== "ADMIN") setFilter("role", "ADMIN");
+            else list.reload();
+          }}
+        />
+      )}
       {selected && (
         <UserDrawer
           key={selected.id}
@@ -311,6 +432,11 @@ GET /api/admin/users?page=0&size=20&sort=createdAt,desc&search=nad&role=USER&ena
          ordersCount, totalSpent, postsCount, followingCount,   // computed with COUNT/SUM queries
          shopId, shopName, shopUsername }                       // from the Shop whose user is this user
   Never return the password hash.
+
+POST /api/admin/users                  Body: { "username": "rafi", "email": "rafi@x.com", "password": "..." }
+  Creates a new ADMIN account (the "Add admin" button). 201 -> user row.
+  400 { message, errors: { field: reason } } for invalid input; 409 when the username or email exists.
+  Public sign-up (/auth/register) refuses role ADMIN, so this is the only way to add admins.
 
 GET /api/admin/users/counts
   { "ALL": 2840, "USER": 2652, "SHOP": 184, "ADMIN": 4 }
