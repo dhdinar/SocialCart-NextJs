@@ -33,6 +33,7 @@ function ProductManagement({ products }) {
                 <small>
                   {formatMoney(product.discountPrice ?? product.price)}
                   {product.stockQuantity != null && <> · {product.stockQuantity} in stock</>}
+                  {product.hidden ? <> · Hidden by admin</> : Number(product.stockQuantity) <= 0 ? <> · Out of stock</> : null}
                 </small>
               </span>
               {product.id != null && (
@@ -116,7 +117,7 @@ function ShopChecklist({ resource, onRetry }) {
 }
 
 export default function SellerDashboard({ identity }) {
-  const { resources, reload, refresh, isLoading, updatedAt, sessionExpired } = useDashboardData("seller");
+  const { resources, reload, refresh, setResourceData, isLoading, updatedAt, sessionExpired } = useDashboardData("seller");
   const shop = resources.shop.data || {};
   const seller = resources.seller.data || {};
   const shopName = shop.shopname || shop.shopName || "Your shop";
@@ -143,7 +144,7 @@ export default function SellerDashboard({ identity }) {
     { label: "Total orders", value: formatCount(totalOrders), resource: resources.orders, icon: "package", tone: "green", href: "/seller/orders" },
     { label: "This month orders", value: formatCount(monthly.count), resource: resources.orders, icon: "bag", tone: "amber", href: "/seller/orders" },
     { label: "This month revenue", value: formatMoney(monthly.revenue), resource: resources.orders, icon: "wallet", tone: "rose", href: "/seller/orders" },
-    { label: "Shop followers", value: formatCount(resources.followers.data?.followersCount), resource: resources.followers, icon: "people", tone: "green", href: accountHref("/seller") },
+    { label: "Shop followers", value: formatCount(resources.followers.data?.followersCount), resource: resources.followers, icon: "people", tone: "green", href: shop.username ? `/shops/${encodeURIComponent(shop.username)}` : accountHref("/seller") },
   ];
 
   if (sessionExpired) return <SessionExpired />;
@@ -153,6 +154,12 @@ export default function SellerDashboard({ identity }) {
       eyebrow={`Welcome ${shopName}`}
       description="Manage your shop profile, catalog listings, and store configuration."
       onRefresh={refresh} isLoading={isLoading} updatedAt={updatedAt}>
+      {shop.status && shop.status !== "APPROVED" && (
+        <p className="profile-resource-error" role="status">
+          Your shop is {String(shop.status).toLowerCase()}; products stay hidden from the marketplace until it is approved.
+          {shop.statusReason && <> Reason: {shop.statusReason}</>}
+        </p>
+      )}
       <StatGrid stats={stats} />
 
       <div className="profile-dashboard-layout">
@@ -162,7 +169,8 @@ export default function SellerDashboard({ identity }) {
             <QuickActions actions={sellerActions} />
           </DashboardSection>
           <AccountDetails seller identity={identity} resource={resources.account}
-            onRetry={() => reload("account")} />
+            onRetry={() => reload("account")}
+            onSaved={(account) => setResourceData("account", { ...resources.account.data, ...account })} />
         </div>
         <aside className="profile-dashboard-rail" aria-label="Your shop information">
           <ShopDetails resource={resources.shop} onRetry={() => reload("shop")} />

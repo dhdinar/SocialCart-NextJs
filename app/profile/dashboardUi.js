@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { OrderIcon, formatMoney, formatOrderDate, getOrderStatus } from "../orders/orderUi";
+import AccountSettings from "./accountSettings";
 
 export function DashboardIcon({ name, size = 20 }) {
   const paths = {
@@ -181,14 +182,14 @@ export function SessionExpired() {
   );
 }
 
-export function AccountDetails({ resource, identity, onRetry, seller = false }) {
+export function AccountDetails({ resource, identity, onRetry, onSaved, seller = false }) {
   const account = resource.data || {};
   const rows = [
     ["Username", account.username || account.ownerUsername || identity.username],
-    ["Email address", account.email || identity.email || "Not provided"],
     ["Account type", seller ? "Seller" : "Buyer"],
     ["Phone number", account.phone || account.phoneNumber],
     ["Member since", account.createdAt ? formatOrderDate(account.createdAt) : null],
+    ["Last sign-in", account.lastLoginAt ? formatOrderDate(account.lastLoginAt) : null],
   ].filter(([, value]) => value != null && value !== "");
 
   return (
@@ -198,6 +199,7 @@ export function AccountDetails({ resource, identity, onRetry, seller = false }) 
         <dl className="profile-details">
           {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
+        <AccountSettings email={account.email || identity.email} onSaved={onSaved} />
       </ResourceContent>
     </DashboardSection>
   );

@@ -399,7 +399,7 @@ function LastOrderAddress({ orders }) {
 }
 
 export default function BuyerDashboard({ identity }) {
-  const { resources, reload, refresh, isLoading, updatedAt, sessionExpired } =
+  const { resources, reload, refresh, setResourceData, isLoading, updatedAt, sessionExpired } =
     useDashboardData("buyer");
   const account = resources.account.data || {};
   const orders = newestOrders(resources.orders.data || []);
@@ -441,6 +441,7 @@ export default function BuyerDashboard({ identity }) {
             identity={identity}
             resource={resources.account}
             onRetry={() => reload("account")}
+            onSaved={(account) => setResourceData("account", { ...resources.account.data, ...account })}
           />
           {resources.orders.status === "ready" && (
             <LastOrderAddress orders={orders} />

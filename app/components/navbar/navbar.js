@@ -10,6 +10,13 @@ import Login from "../../authentication/login/login";
 import SocialCartLogo from "../brand/socialCartLogo";
 import "./navbar.css";
 
+/** The price paid per unit: the discount price when it is lower. */
+function unitPrice(item) {
+  const price = Number(item.price) || 0;
+  const discount = item.discountPrice != null ? Number(item.discountPrice) : NaN;
+  return discount < price ? discount : price;
+}
+
 export default function Navbar() {
   const pathname = usePathname();
   const [isLoggedIn, setIsLoggedIn] = useState(null);
@@ -167,7 +174,7 @@ export default function Navbar() {
   };
 
   const cartTotal = cart.reduce(
-    (total, item) => total + item.price * item.quantity,
+    (total, item) => total + unitPrice(item) * item.quantity,
     0,
   );
 
@@ -365,7 +372,7 @@ export default function Navbar() {
                             <span>{item.quantity}</span>
                             <button type="button" onClick={() => updateQuantity(item.id, 1)} aria-label={`Increase ${item.name} quantity`}>+</button>
                           </div>
-                          <b>${(item.price * item.quantity).toFixed(2)}</b>
+                          <b>${(unitPrice(item) * item.quantity).toFixed(2)}</b>
                         </div>
                       </div>
                     </div>

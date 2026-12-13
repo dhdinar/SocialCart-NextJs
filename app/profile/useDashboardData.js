@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_ENDPOINTS, apiRequest } from "../lib/api";
-import { getProducts } from "../lib/catalog";
 import { getStoredCart } from "../shopData";
 import { readAccount, readOrderList, readList } from "./dashboardData";
 import { FOLLOW_CHANGE_EVENT, getFollowedShops, getShopFollowersCount, getShopUsername } from "../lib/shopFollows";
@@ -32,16 +31,17 @@ const resourceLoaders = {
   },
   seller: {
     account: accountLoader,
-    shop: async (signal) => readAccount(await apiRequest(API_ENDPOINTS.shops, { signal }), "shop"),
+    shop: async (signal) => readAccount(await apiRequest(API_ENDPOINTS.myShop, { signal }), "shop"),
     seller: async (signal) => readAccount(await apiRequest(API_ENDPOINTS.sellerDashboard, { signal }), "dashboard"),
     orders: async (signal) => readOrderList(await apiRequest(API_ENDPOINTS.sellerOrders, { signal })),
     followers: async (signal) => {
-      const shop = readAccount(await apiRequest(API_ENDPOINTS.shops, { signal }), "shop");
+      const shop = readAccount(await apiRequest(API_ENDPOINTS.myShop, { signal }), "shop");
+      if (shop.followersCount != null) return { followersCount: shop.followersCount };
       const username = getShopUsername(shop);
       if (!username) throw new Error("Your shop username is unavailable.");
       return getShopFollowersCount(username, { signal });
     },
-    products: async (signal) => getProducts(await apiRequest(API_ENDPOINTS.products, { signal })),
+    products: async (signal) => readList(await apiRequest(API_ENDPOINTS.sellerProducts, { signal }), ["products"]),
   },
 };
 
@@ -77,6 +77,13 @@ export default function useDashboardData(mode) {
       }
     }
   }, [loaders]);
+
+  // Replace a resource with data the caller already has (e.g. a PUT response).
+  const setResourceData = useCallback((key, data) => {
+    controllers.current.get(key)?.abort();
+    controllers.current.delete(key);
+    setResources((current) => ({ ...current, [key]: { status: "ready", data } }));
+  }, []);
 
   const refresh = useCallback(() => {
     Object.keys(loaders).forEach((key) => { void reload(key); });
@@ -116,6 +123,7 @@ export default function useDashboardData(mode) {
     resources,
     reload,
     refresh,
+    setResourceData,
     updatedAt,
     isLoading: Object.values(resources).some((resource) => resource.status === "loading"),
     sessionExpired: Object.values(resources).some((resource) => resource.error?.status === 401),

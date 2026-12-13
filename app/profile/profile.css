@@ -439,3 +439,18 @@
 @media (prefers-reduced-motion: reduce) {
   .profile-page *, .profile-page *::before, .profile-page *::after { animation: none !important; transition: none !important; }
 }
+
+/* ─── Editable account settings ─── */
+.profile-settings { display: grid; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--theme-surface-muted); }
+.profile-settings-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.profile-settings-row > div { display: grid; min-width: 0; }
+.profile-settings-row strong { font-size: 12px; }
+.profile-settings-row small { color: var(--profile-muted); font-size: 12px; overflow-wrap: anywhere; }
+.profile-settings-row .profile-form-message { flex-basis: 100%; }
+.profile-settings-form { display: grid; gap: 6px; padding: 14px; border: 1px solid var(--theme-border-muted); border-radius: 14px; background: #fff; }
+.profile-settings-form label { margin-top: 4px; color: var(--profile-muted); font-size: 11px; font-weight: 600; }
+.profile-settings-form input { min-height: 40px; padding: 0 11px; border: 1px solid var(--theme-border); border-radius: 10px; font: inherit; }
+.profile-settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.profile-form-message { margin: 4px 0 0; font-size: 12px; }
+.profile-form-message.is-error { color: #9a4740; }
+.profile-form-message.is-success { color: #276347; }

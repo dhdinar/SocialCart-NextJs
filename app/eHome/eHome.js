@@ -1183,7 +1183,7 @@ export default function EHome() {
                     </Link>
                   </div>
                   <div className="eh-subcategory-grid">
-                    {group.categories.map((category) => (
+                    {group.categories.slice(0, 3).map((category) => (
                       <Link
                         className="eh-subcategory-tile"
                         href={categoryHref(category.id)}
@@ -1200,21 +1200,19 @@ export default function EHome() {
                         <span className="eh-subcategory-label">{category.name}</span>
                       </Link>
                     ))}
-                    {group.categories.length % 2 !== 0 && (
-                      <Link
-                        className="eh-subcategory-all"
-                        href={categoryHref(group.id)}
-                      >
-                        <span className="eh-subcategory-all-art">
-                          <span>The whole collection</span>
-                          <strong>
-                            Find your<br />next favorite.
-                          </strong>
-                          <Icon size={25} />
-                        </span>
-                        <span className="eh-subcategory-label">Shop all {group.name}</span>
-                      </Link>
-                    )}
+                    <Link
+                      className="eh-subcategory-all"
+                      href={categoryHref(group.id)}
+                    >
+                      <span className="eh-subcategory-all-art">
+                        <span>The whole collection</span>
+                        <strong>
+                          Find your<br />next favorite.
+                        </strong>
+                        <Icon size={25} />
+                      </span>
+                      <span className="eh-subcategory-label">Shop all {group.name}</span>
+                    </Link>
                   </div>
                 </article>
               ))}

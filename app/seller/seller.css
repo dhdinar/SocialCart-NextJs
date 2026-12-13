@@ -1,0 +1,83 @@
+.seller-analytics-page .stat-card { display: flex; flex-direction: column; min-width: 0; }
+.seller-stat-hint { margin-top: 4px; color: var(--theme-muted); font-size: 11px; }
+.seller-notice {
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  border: 1px solid #f2e5c6;
+  border-radius: 16px;
+  background: #fffaed;
+  color: #8b621e;
+  font-size: 13px;
+}
+.seller-link-button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+.seller-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 22px;
+}
+.seller-top-list { display: grid; gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; }
+.seller-top-list li { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 12px; }
+.seller-top-list .oh-item-image { display: grid; width: 46px; height: 46px; overflow: hidden; place-items: center; border-radius: 10px; background: var(--theme-surface-muted); }
+.seller-top-list .oh-item-image img { width: 100%; height: 100%; object-fit: cover; }
+.seller-top-list a { color: inherit; text-decoration: none; }
+.seller-top-list strong { display: block; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.seller-top-list small { color: var(--theme-muted); font-size: 11px; }
+.seller-bar { display: block; height: 6px; margin: 5px 0 3px; overflow: hidden; border-radius: 6px; background: var(--theme-surface-muted, #eee); }
+.seller-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--theme-foreground, #292929); }
+
+.seller-health { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.seller-health div { padding: 14px; border-radius: 16px; background: #eef8f2; }
+.seller-health div.is-amber { background: #fffaed; }
+.seller-health div.is-red { background: #fff2f0; }
+.seller-health dt { color: var(--theme-muted); font-size: 11px; }
+.seller-health dd { margin: 4px 0 0; font-family: Georgia, serif; font-size: 26px; }
+.seller-quick-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+.seller-products-card { margin-top: 22px; }
+.seller-search { width: min(260px, 100%); min-height: 38px; padding: 0 14px; border: 1px solid var(--theme-border); border-radius: 20px; font: inherit; font-size: 12px; }
+.seller-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.seller-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--theme-border);
+  border-radius: 20px;
+  background: #fff;
+  color: var(--theme-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.seller-filters button.is-active { border-color: var(--theme-foreground, #292929); color: var(--theme-foreground, #292929); font-weight: 600; }
+.seller-filters button span { padding: 0 6px; border-radius: 10px; background: var(--theme-surface-muted, #eee); font-size: 10px; }
+.seller-product-info del { color: var(--theme-muted); font-size: 11px; }
+.seller-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border: 1px solid;
+  border-radius: 6px;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+}
+.seller-badge.is-green { border-color: #d5eade; background: #eef8f2; color: #276347; }
+.seller-badge.is-amber { border-color: #f2e5c6; background: #fffaed; color: #8b621e; }
+.seller-badge.is-red { border-color: #f1d9d7; background: #fff2f0; color: #9a4740; }
+.seller-product-actions .commerce-button:disabled { opacity: .6; cursor: wait; }
+
+@media (max-width: 1100px) {
+  .seller-analytics-page .simple-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .seller-panels { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .seller-analytics-page .simple-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seller-products-card .section-heading { flex-wrap: wrap; }
+  .seller-search { width: 100%; }
+}

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { API_ENDPOINTS, apiRequest } from "../lib/api";
 import { getProductImage } from "../lib/catalog";
 import { getStoredCart, saveCart } from "../shopData";
 import { accountHref } from "../profile/dashboardData";
@@ -11,13 +10,11 @@ import "../commerce.css";
 export default function Cart() {
   const [cart, setCart] = useState([]);
   useEffect(() => {
-    const storedCart = getStoredCart();
-    setCart(storedCart);
-    apiRequest(API_ENDPOINTS.cart)
-      .then((data) =>
-        setCart(Array.isArray(data) ? data : data.items || storedCart),
-      )
-      .catch(() => {});
+    // The browser copy is kept in step with the account's cart by CartSync (app/lib/cart.js).
+    const refresh = () => setCart(getStoredCart());
+    refresh();
+    window.addEventListener("cart-change", refresh);
+    return () => window.removeEventListener("cart-change", refresh);
   }, []);
   const updateQuantity = (id, change) => {
     const updated = cart
@@ -27,10 +24,6 @@ export default function Cart() {
       .filter((item) => item.quantity > 0);
     setCart(updated);
     saveCart(updated);
-    apiRequest(API_ENDPOINTS.cart, {
-      method: "PUT",
-      body: JSON.stringify({ items: updated }),
-    }).catch(() => {});
   };
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   return (
@@ -113,7 +106,9 @@ export default function Cart() {
 }
 
 /*
+Guests: the cart lives only in localStorage. Signed in: saveCart() also stores it in the database.
 Request: GET /api/cart (Authorization: Bearer <jwt>)
-Update: PUT /api/cart { "items": [{ "productId": "product-1", "quantity": 2 }] }
-Response: { "items": [{ "id": "product-1", "name": "Morrow ceramic set", "price": 48, "quantity": 2, "image": "https://..." }] }
+Update: PUT /api/cart { "items": [{ "productId": 12, "quantity": 2 }] }
+Response: { "items": [{ "id": 12, "productId": 12, "name": "...", "shop": "...", "price": 48, "discountPrice": null,
+  "image": "https://...", "stockQuantity": 5, "status": "ACTIVE", "quantity": 2 }], "totalQuantity": 2 }
 */

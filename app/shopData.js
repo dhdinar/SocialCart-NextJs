@@ -81,20 +81,5 @@ export function findProduct(id) {
   return products.find((product) => product.id === id);
 }
 
-export function getStoredCart() {
-  if (typeof window === "undefined") return [];
-  try {
-    return JSON.parse(window.localStorage.getItem("socialcart-cart") || "[]");
-  } catch {
-    return [];
-  }
-}
-
-export function saveCart(cart) {
-  window.localStorage.setItem("socialcart-cart", JSON.stringify(cart));
-  window.localStorage.setItem(
-    "socialcart-cart-count",
-    String(cart.reduce((total, item) => total + item.quantity, 0)),
-  );
-  window.dispatchEvent(new Event("cart-change"));
-}
+// The cart lives in app/lib/cart.js (browser copy + account sync); re-exported for existing imports.
+export { getStoredCart, saveCart } from "./lib/cart";
